@@ -81,6 +81,17 @@ final class WakeRemountManager {
   /// keeps the plan and mounts nothing. Set by the app delegate.
   var waitsForUnlock: () -> Bool = { false }
   private(set) var generation = 0
+  /// Shares whose wake mount has not completed yet (a slow server): later
+  /// attempts skip them instead of mounting the same share twice.
+  private var sharesInFlight: Set<UUID> = []
+  /// Run when an in-flight share's mount completes: the last attempt waits
+  /// for it before ending the plan.
+  private var shareWaiters: [UUID: () -> Void] = [:]
+
+  private func resetShareMounts() {
+    sharesInFlight.removeAll()
+    shareWaiters.removeAll()
+  }
 
   init(
     defaults: UserDefaults = .standard,
@@ -115,6 +126,7 @@ final class WakeRemountManager {
   /// A plan left from before the app (re)started is stale: forget it.
   func start() {
     generation &+= 1
+    resetShareMounts()
     isRunning = false
     clearPlan()
     guard wakeToken == nil else { return }
@@ -164,6 +176,7 @@ final class WakeRemountManager {
   ///   replacing it (the plan kept from a screen lock).
   func begin(volumes: [Volume], shares: [NetworkShare] = [], merging: Bool = false) {
     generation &+= 1
+    resetShareMounts()
     isRunning = false
     guard isEnabled else {
       plan = nil
@@ -225,6 +238,7 @@ final class WakeRemountManager {
     }
     isRunning = true
     generation &+= 1
+    resetShareMounts()
     let currentGeneration = generation
     Log.drive.notice(
       "\(reason, privacy: .public). Remounting \(current.entries.count, privacy: .public) volume(s) unmounted before."
@@ -274,6 +288,17 @@ final class WakeRemountManager {
     let isLast = index + 1 >= Self.attemptDelays.count
     var pendingMounts = 0
     var dispatching = true
+    // One mount of this attempt completed (or, on the last attempt, a share
+    // that an earlier attempt left in flight).
+    let settle = { [weak self] in
+      guard let self, self.isRunning, self.generation == generation else { return }
+      pendingMounts -= 1
+      if self.plan == nil {
+        self.finish()
+      } else if isLast, !dispatching, pendingMounts == 0 {
+        self.finishAnnouncingLeftover()
+      }
+    }
     for entry in entries {
       guard let volume = byUUID[entry.volumeUUID], !isBusy(volume.id) else {
         continue
@@ -284,27 +309,32 @@ final class WakeRemountManager {
         if succeeded {
           self.plan = self.plan?.remaining(afterMounted: [entry.volumeUUID])
         }
-        pendingMounts -= 1
-        if self.plan == nil {
-          self.finish()
-        } else if isLast, !dispatching, pendingMounts == 0 {
-          self.finishAnnouncingLeftover()
-        }
+        settle()
       }
     }
     for entry in shareEntries {
+      let shareID = entry.shareID
+      if sharesInFlight.contains(shareID) {
+        // Still mounting from an earlier attempt: never mount it twice. The
+        // last attempt waits for that mount before it ends the plan.
+        if isLast {
+          pendingMounts += 1
+          shareWaiters[shareID] = settle
+        }
+        continue
+      }
       pendingMounts += 1
-      mountShare(entry.shareID) { [weak self] succeeded in
-        guard let self, self.isRunning, self.generation == generation else { return }
+      sharesInFlight.insert(shareID)
+      mountShare(shareID) { [weak self] succeeded in
+        guard let self, self.generation == generation else { return }
+        self.sharesInFlight.remove(shareID)
+        let waiter = self.shareWaiters.removeValue(forKey: shareID)
+        guard self.isRunning else { return }
         if succeeded {
-          self.plan = self.plan?.remainingShares(afterMounted: [entry.shareID])
+          self.plan = self.plan?.remainingShares(afterMounted: [shareID])
         }
-        pendingMounts -= 1
-        if self.plan == nil {
-          self.finish()
-        } else if isLast, !dispatching, pendingMounts == 0 {
-          self.finishAnnouncingLeftover()
-        }
+        settle()
+        waiter?()
       }
     }
     dispatching = false

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- A network share that is slow to connect after wake is no longer mounted a second time.
+
 ## [6.6] - 2026-11-13
 
 ### Added

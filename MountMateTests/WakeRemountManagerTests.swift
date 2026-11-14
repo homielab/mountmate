@@ -544,6 +544,97 @@ final class WakeRemountManagerTests: XCTestCase {
     XCTAssertNil(manager.plan)
   }
 
+  func testShareStillMountingIsNotMountedAgainByALaterAttempt() {
+    let a = share("A")
+    var calls = 0
+    var completions: [(Bool) -> Void] = []
+    var announced: [String] = []
+    let manager = WakeRemountManager(
+      defaults: defaults,
+      schedule: { [scheduler] delay, work in scheduler!.schedule(delay, work) },
+      refreshVolumes: { completion in completion([]) },
+      mountShare: { _, completion in
+        calls += 1
+        completions.append(completion)
+      },
+      mountedShareIDs: { [] },
+      notifyNotRemounted: { announced = $0 })
+    manager.begin(volumes: [], shares: [a])
+    manager.handleWake()
+    scheduler.fireNext()
+    XCTAssertEqual(calls, 1)
+    scheduler.fireNext()
+    XCTAssertEqual(calls, 1)
+    XCTAssertEqual(manager.plan?.shares.map(\.shareID), [a.id])
+    completions[0](false)
+    scheduler.fireNext()
+    XCTAssertEqual(calls, 2)
+    completions[1](true)
+    XCTAssertNil(manager.plan)
+    XCTAssertFalse(manager.isRunning)
+    XCTAssertTrue(announced.isEmpty)
+  }
+
+  func testShareStillMountingAtTheLastAttemptEndsThePlanWhenItCompletes() {
+    let a = share("A")
+    var calls = 0
+    var completions: [(Bool) -> Void] = []
+    var announced: [[String]] = []
+    let manager = WakeRemountManager(
+      defaults: defaults,
+      schedule: { [scheduler] delay, work in scheduler!.schedule(delay, work) },
+      refreshVolumes: { completion in completion([]) },
+      mountShare: { _, completion in
+        calls += 1
+        completions.append(completion)
+      },
+      mountedShareIDs: { [] },
+      notifyNotRemounted: { announced.append($0) })
+    manager.begin(volumes: [], shares: [a])
+    manager.handleWake()
+    scheduler.fireNext()
+    scheduler.fireNext()
+    scheduler.fireNext()
+    XCTAssertEqual(calls, 1)
+    XCTAssertTrue(manager.isRunning)
+    XCTAssertTrue(announced.isEmpty)
+    completions[0](false)
+    XCTAssertEqual(announced, [[a.name]])
+    XCTAssertFalse(manager.isRunning)
+    XCTAssertNil(manager.plan)
+  }
+
+  func testNewWakeMountsAShareStillInFlightFromThePreviousWake() {
+    let a = share("A")
+    var calls = 0
+    var completions: [(Bool) -> Void] = []
+    let manager = WakeRemountManager(
+      defaults: defaults,
+      schedule: { [scheduler] delay, work in scheduler!.schedule(delay, work) },
+      refreshVolumes: { completion in completion([]) },
+      mountShare: { _, completion in
+        calls += 1
+        completions.append(completion)
+      },
+      mountedShareIDs: { [] })
+    manager.begin(volumes: [], shares: [a])
+    manager.handleWake()
+    scheduler.fireNext()
+    XCTAssertEqual(calls, 1)
+    manager.begin(volumes: [], shares: [a])
+    manager.handleWake()
+    // The old wake's leftover timer exits by generation; the new one mounts.
+    scheduler.fireNext()
+    scheduler.fireNext()
+    XCTAssertEqual(calls, 2)
+    completions[0](true)
+    XCTAssertEqual(manager.plan?.shares.map(\.shareID), [a.id])
+    XCTAssertTrue(manager.isRunning)
+    completions[1](true)
+    XCTAssertNil(manager.plan)
+    XCTAssertFalse(manager.isRunning)
+  }
+
   func testMountAgainOffRecordsNoShares() {
     defaults.set(false, forKey: WakeRemountManager.enabledKey)
     let manager = WakeRemountManager(defaults: defaults)
