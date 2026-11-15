@@ -210,11 +210,19 @@ jobs:
 
   # Publish the website (with the new appcast) only after the release and its
   # downloads exist, so Sparkle never offers an update that can't download.
+  # Dispatched as its own run on main rather than called here: a called
+  # workflow deploys under the tag's commit, and when main already deployed
+  # that commit GitHub Pages keeps the old site (v6.6 kept the 6.5 appcast).
   pages:
     needs: build
     if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
-      contents: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/pages.yml
+      actions: write
+    steps:
+      - name: Deploy the site from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: gh workflow run pages.yml --repo "${REPO}" --ref main
