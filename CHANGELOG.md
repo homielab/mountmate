@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - A network share that is slow to connect after wake is no longer mounted a second time.
+- Disks formatted with Apple Partition Map (older Mac drives, iPods, some disk images) no longer show an "Apple_partition_map" entry that can't be mounted or ignored.
 
 ## [6.6] - 2026-11-13
 

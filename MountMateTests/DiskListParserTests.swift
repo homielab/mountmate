@@ -166,6 +166,28 @@ final class DiskListParserTests: XCTestCase {
         contentType: nil, volumeName: "Data", isAPFSVolume: true, isOSInternal: false), .user)
   }
 
+  func testApplePartitionMapEntriesAreNotListed() throws {
+    let apmDisk: [String: Any] = [
+      "DeviceIdentifier": "disk8", "Content": "Apple_partition_scheme",
+      "Size": Int64(500_000_000_000),
+      "Partitions": [
+        ["DeviceIdentifier": "disk8s1", "Content": "Apple_partition_map", "Size": Int64(32_256)],
+        ["DeviceIdentifier": "disk8s2", "Content": "Apple_Driver43", "Size": Int64(28_672)],
+        ["DeviceIdentifier": "disk8s3", "Content": "Apple_Free", "Size": Int64(262_144)],
+        [
+          "DeviceIdentifier": "disk8s4", "Content": "Apple_HFS", "VolumeName": "Backup",
+          "VolumeUUID": "8A1B0C2D-0000-4000-8000-000000000008", "Size": Int64(499_000_000_000),
+        ],
+      ],
+    ]
+    let result = parser().parse(
+      allDisksAndPartitions: allDisks + [apmDisk],
+      rootInfo: rootInfo.merging(["disk8": ["Internal": false, "BusProtocol": "USB"]]) { $1 },
+      unclassifiedDiskIDs: ["disk7"])
+    let disk = try XCTUnwrap(result.disks.first { $0.id == "disk8" })
+    XCTAssertEqual(disk.partitions.map(\.deviceIdentifier), ["disk8s4"])
+  }
+
   func testMountAllSkipsDiskWithOnlyHelperVolumes() throws {
     let internalDisk = try XCTUnwrap(parse(parser(showInternalDisks: true)).disks.first)
     let candidates = BulkVolumeActions.mountCandidates(in: [internalDisk]) { _ in false }

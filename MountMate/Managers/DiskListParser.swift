@@ -476,6 +476,18 @@ struct DiskListParser {
     "Windows Recovery", "Linux Swap", "Linux_Swap", "BIOS Boot", "BIOS_Boot",
   ]
 
+  /// Apple Partition Map entries that hold the map itself, drivers or free
+  /// space. They have no file system and no UUID, so they could be neither
+  /// mounted nor ignored.
+  static let nonVolumeContentTypes: Set<String> = [
+    "Apple_partition_map", "Apple_Free", "Apple_Void", "Apple_Patches",
+  ]
+
+  static func isNonVolumeContent(_ contentType: String?) -> Bool {
+    guard let contentType else { return false }
+    return nonVolumeContentTypes.contains(contentType) || contentType.hasPrefix("Apple_Driver")
+  }
+
   /// Names macOS gives the helper volumes of an APFS container (roles
   /// Preboot, Recovery, VM, Update, xART, Hardware, Backup/ISC).
   static let systemAPFSVolumeNames: Set<String> = [
@@ -504,6 +516,7 @@ struct DiskListParser {
     if contentType == "Apple_RAID" || contentType == "Apple_RAID_Offline" {
       return nil
     }
+    if Self.isNonVolumeContent(contentType) { return nil }
 
     let volumeUUID = volumeData["VolumeUUID"] as? String ?? deviceIdentifier
     let diskUUID = volumeData["DiskUUID"] as? String
