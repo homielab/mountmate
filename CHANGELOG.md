@@ -16,7 +16,6 @@ All notable changes to this project will be documented in this file.
 - The "MountMate" title no longer wraps onto two lines when the toolbar is full.
 - A disk with no mounted volume shows its size instead of "Zero KB used".
 - The buttons in the network share section headers now look like buttons and line up with the rows below. A long disk name shows in full on hover.
-
 - A network share that is slow to connect after wake is no longer mounted a second time.
 - Disks formatted with Apple Partition Map (older Mac drives, iPods, some disk images) no longer show an "Apple_partition_map" entry that can't be mounted or ignored.
 
