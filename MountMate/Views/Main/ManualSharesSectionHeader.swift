@@ -9,20 +9,11 @@ struct ManualSharesSectionHeader: View {
     HStack {
       Label("Manually Connected Shares", systemImage: "network")
       Spacer()
-      Button(action: ejectAllManualShares) {
-        if networkManager.isUnmountingManualShares {
-          ProgressView().controlSize(.small)
-        } else {
-          Image(systemName: "eject.circle.fill")
-        }
-      }
-      .buttonStyle(.plain)
-      .disabled(networkManager.isUnmountingManualShares)
-      .help("Eject All Manually Connected Shares")
-      .accessibilityLabel(Text("Eject All Manually Connected Shares"))
-      .accessibilityValue(
-        Text.busyValue(networkManager.isUnmountingManualShares))
+      SectionHeaderButton(
+        systemImage: "eject.fill", label: "Eject All Manually Connected Shares",
+        isBusy: networkManager.isUnmountingManualShares, action: ejectAllManualShares)
     }
+    .padding(.trailing, 4)
   }
 
   private func ejectAllManualShares() {

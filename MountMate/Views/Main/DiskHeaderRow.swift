@@ -52,6 +52,9 @@ struct DiskHeaderRow: View {
             Text(disk.name ?? disk.connectionType)
               .font(.headline)
               .bold()
+              .lineLimit(1)
+              .truncationMode(.tail)
+              .help(disk.name ?? disk.connectionType)
             if disk.smartStatus == .failing {
               let warning = NSLocalizedString(
                 "SMART status: failing — back up this disk",
@@ -79,6 +82,10 @@ struct DiskHeaderRow: View {
             )
             .font(.caption)
             .foregroundStyle(.secondary)
+          } else if let total = disk.totalSize {
+            Text(verbatim: "\(total) · \(disk.connectionType)")
+              .font(.caption)
+              .foregroundStyle(.secondary)
           } else {
             Text(disk.connectionType)
               .font(.caption)

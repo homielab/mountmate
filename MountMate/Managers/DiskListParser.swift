@@ -325,10 +325,14 @@ struct DiskListParser {
     }
     guard totalBytes > 0 else { return (nil, nil, nil, nil, nil) }
 
-    let usedBytes = volumes.reduce(hiddenUsedBytes) { $0 + ($1.usedBytes ?? 0) }
-
     let formatter = byteCountFormatter()
     let totalSizeStr = formatter.string(fromByteCount: totalBytes)
+    // No volume reports usage (all unmounted): the usage is unknown, not 0.
+    guard hiddenUsedBytes > 0 || volumes.contains(where: { $0.usedBytes != nil }) else {
+      return (totalSizeStr, nil, nil, nil, nil)
+    }
+
+    let usedBytes = volumes.reduce(hiddenUsedBytes) { $0 + ($1.usedBytes ?? 0) }
     let freeBytes = totalBytes - usedBytes
     let freeSpaceStr = formatter.string(fromByteCount: freeBytes > 0 ? freeBytes : 0)
     let usedSpaceStr = formatter.string(fromByteCount: usedBytes)

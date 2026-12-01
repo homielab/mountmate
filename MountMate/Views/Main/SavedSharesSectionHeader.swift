@@ -16,33 +16,17 @@ struct SavedSharesSectionHeader: View {
       Label("Saved Network Shares", systemImage: "server.rack")
       Spacer()
       if !candidates.mount.isEmpty || networkManager.isMountingSavedShares {
-        button(
-          systemImage: "arrow.up.circle.fill", label: "Mount All Saved Shares",
+        SectionHeaderButton(
+          systemImage: "play.fill", label: "Mount All Saved Shares",
           isBusy: networkManager.isMountingSavedShares, action: mountAll)
       }
       if !candidates.unmount.isEmpty || networkManager.isUnmountingSavedShares {
-        button(
-          systemImage: "eject.circle.fill", label: "Unmount All Saved Shares",
+        SectionHeaderButton(
+          systemImage: "eject.fill", label: "Unmount All Saved Shares",
           isBusy: networkManager.isUnmountingSavedShares, action: unmountAll)
       }
     }
-  }
-
-  private func button(
-    systemImage: String, label: LocalizedStringKey, isBusy: Bool, action: @escaping () -> Void
-  ) -> some View {
-    Button(action: action) {
-      if isBusy {
-        ProgressView().controlSize(.small)
-      } else {
-        Image(systemName: systemImage)
-      }
-    }
-    .buttonStyle(.plain)
-    .disabled(isBusy)
-    .help(Text(label))
-    .accessibilityLabel(Text(label))
-    .accessibilityValue(Text.busyValue(isBusy))
+    .padding(.trailing, 4)
   }
 
   private func mountAll() {

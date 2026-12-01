@@ -388,7 +388,9 @@ final class DiskListParserTests: XCTestCase {
     XCTAssertFalse(volume.isMounted)
     XCTAssertNil(volume.usedBytes)
     XCTAssertNotNil(volume.totalSize)
-    XCTAssertEqual(oneTouch.usagePercentage, 0)
+    XCTAssertNil(oneTouch.usagePercentage)
+    XCTAssertNil(oneTouch.usedSpace)
+    XCTAssertNotNil(oneTouch.totalSize)
   }
 
   func testDiskWithoutInfoUsesFallbackClassification() throws {
@@ -610,6 +612,15 @@ final class DiskListParserTests: XCTestCase {
     let overfull = DiskListParser.parentDiskStats(
       totalBytes: 1_000, volumes: [volume(usedBytes: 900), volume(usedBytes: 400)])
     XCTAssertEqual(overfull.percentage, 1.0)
+  }
+
+  func testParentDiskStatsWithNoMountedVolumeShowOnlyTheSize() {
+    let stats = DiskListParser.parentDiskStats(
+      totalBytes: 1_000, volumes: [volume(usedBytes: nil)])
+    XCTAssertNotNil(stats.total)
+    XCTAssertNil(stats.used)
+    XCTAssertNil(stats.free)
+    XCTAssertNil(stats.percentage)
   }
 
   func testParentDiskStatsWithoutSizeOrWithErrors() {
