@@ -255,6 +255,20 @@ final class NotificationManagerTests: XCTestCase {
       center.added.map(\.identifier),
       ["mountShadow.\(uuid)|/Volumes/Backup 1"])
     XCTAssertEqual(center.added.first?.content.title, "Volume Mounted at a Different Path")
+
+    // An unreadable mount table skips the round instead of forgetting it.
+    mountedPaths = nil
+    manager.mountShadows(in: [card], registeredVolumes: [registered])
+    mountedPaths = ["/Volumes/Backup 1"]
+    manager.mountShadows(in: [card], registeredVolumes: [registered])
+    XCTAssertEqual(center.added.count, 1)
+
+    // Turning notifications off and on again starts fresh.
+    manager.isEnabled = false
+    manager.mountShadows(in: [card], registeredVolumes: [registered])
+    manager.isEnabled = true
+    manager.mountShadows(in: [card], registeredVolumes: [registered])
+    XCTAssertEqual(center.added.count, 2)
   }
 
   func testIsOffByDefaultAndReadsTheSavedSetting() {

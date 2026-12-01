@@ -506,9 +506,17 @@ final class NotificationManager: NSObject, ObservableObject {
   /// alert-tracker pattern of the low-space and SMART warnings. Called from
   /// `DriveManager` after every disk list refresh.
   func mountShadows(in disks: [PhysicalDisk], registeredVolumes: [ManagedVolumeInfo]) {
-    guard isEnabled else { return }
+    // Notifications off: forget what was announced, so turning them on
+    // starts fresh.
+    guard isEnabled else {
+      mountShadowTracker = MountShadowAlertTracker()
+      return
+    }
+    // Without the mount table every path would look unmounted and the
+    // tracker would forget the occurrence; skip this round instead.
+    guard let mountPaths = mountedPaths() else { return }
     let records = Self.shadowRecords(
-      for: registeredVolumes, in: disks, mountPaths: mountedPaths() ?? [],
+      for: registeredVolumes, in: disks, mountPaths: mountPaths,
       pathExists: pathExists)
     for shadow in mountShadowTracker.newlyShadowed(
       MountShadowRules.shadows(for: registeredVolumes, records: records))
@@ -523,7 +531,7 @@ final class NotificationManager: NSObject, ObservableObject {
           "Volume Mounted at a Different Path", comment: "Notification title"),
         body: String(
           format: NSLocalizedString(
-            "“%1$@” mounted at “%2$@” because “%3$@” is an ordinary folder, not a mount point.",
+            "“%1$@” mounted at “%2$@” because “%3$@” is an ordinary folder, not a mount point. Move or rename that folder, then eject and reconnect the drive.",
             comment: "Notification: a volume mounted at a different path"),
           shadow.name, shadow.actualMountPath, expectedPath))
     }
