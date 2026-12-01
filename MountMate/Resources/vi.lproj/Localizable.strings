@@ -174,8 +174,8 @@
 "No Network Shares Configured" = "Chưa cấu hình Chia sẻ Mạng";
 "Add your SMB, NFS or AFP network shares here to mount them automatically or on demand." = "Thêm chia sẻ mạng SMB, NFS hoặc AFP của bạn vào đây để gắn tự động hoặc theo yêu cầu.";
 "Saved Network Shares" = "Chia sẻ mạng đã lưu";
-"Manually Connected Shares" = "Chia sẻ kết nối thủ công";
-"Eject All Manually Connected Shares" = "Đẩy ra tất cả chia sẻ kết nối thủ công";
+"Other Network Shares" = "Chia sẻ mạng khác";
+"Eject All Other Network Shares" = "Đẩy ra tất cả chia sẻ mạng khác";
 "Auto-mount" = "Tự động gắn";
 "Auto-mounts at login" = "Tự động gắn khi đăng nhập";
 "Mount Share" = "Gắn chia sẻ";

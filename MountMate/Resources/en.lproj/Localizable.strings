@@ -174,8 +174,8 @@
 "No Network Shares Configured" = "No Network Shares Configured";
 "Add your SMB, NFS or AFP network shares here to mount them automatically or on demand." = "Add your SMB, NFS or AFP network shares here to mount them automatically or on demand.";
 "Saved Network Shares" = "Saved Network Shares";
-"Manually Connected Shares" = "Manually Connected Shares";
-"Eject All Manually Connected Shares" = "Eject All Manually Connected Shares";
+"Other Network Shares" = "Other Network Shares";
+"Eject All Other Network Shares" = "Eject All Other Network Shares";
 "Auto-mount" = "Auto-mount";
 "Auto-mounts at login" = "Auto-mounts at login";
 "Mount Share" = "Mount Share";

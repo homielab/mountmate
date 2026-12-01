@@ -253,6 +253,7 @@ struct VolumeRowView: View {
           )
           .font(.caption)
           .bold()
+          .foregroundStyle(currentVolume.isMounted ? Color.red : Color.blue)
           .opacity(isLoading ? 0 : 1)
         }
         .buttonStyle(.bordered)

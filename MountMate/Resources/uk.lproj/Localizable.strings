@@ -174,8 +174,8 @@
 "No Network Shares Configured" = "Мережеві ресурси не налаштовані";
 "Add your SMB, NFS or AFP network shares here to mount them automatically or on demand." = "Додавайте ваші мережеві ресурси SMB, NFS або AFP сюди для автоматичного або за запитом монтування.";
 "Saved Network Shares" = "Збережені мережеві ресурси";
-"Manually Connected Shares" = "Ручні підключені ресурси";
-"Eject All Manually Connected Shares" = "Вийняти всі ручні підключені ресурси";
+"Other Network Shares" = "Інші мережеві ресурси";
+"Eject All Other Network Shares" = "Вийняти всі інші мережеві ресурси";
 "Auto-mount" = "Автомонтування";
 "Auto-mounts at login" = "Автоматично монтується під час входу";
 "Mount Share" = "Підключити";

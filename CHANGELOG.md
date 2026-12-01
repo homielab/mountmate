@@ -7,6 +7,9 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - The popover toolbar no longer has a Check for Updates button: MountMate checks on its own and shows a banner when an update is ready. You can still check by hand in Settings › About.
+- Eject and Unmount buttons are red everywhere, with the icon in the same color as the text.
+- A disk's usage ring now turns orange and then red as the disk fills up, like the rings of its volumes.
+- "Manually Connected Shares" is now called "Other Network Shares": it also lists shares other apps connect, such as OrbStack.
 
 ### Fixed
 

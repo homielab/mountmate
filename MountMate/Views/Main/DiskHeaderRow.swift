@@ -41,8 +41,11 @@ struct DiskHeaderRow: View {
               .help(error)
               .accessibilityLabel(Text(error))
           } else if let percentage = disk.usagePercentage {
-            CircularProgressRing(progress: percentage, color: .purple, lineWidth: 3.5)
-              .frame(width: 32, height: 32)
+            CircularProgressRing(
+              progress: percentage, color: CircularProgressRing.usageColor(for: percentage),
+              lineWidth: 3.5
+            )
+            .frame(width: 32, height: 32)
           }
         }
         .frame(width: 40, height: 40)
@@ -120,7 +123,7 @@ struct DiskHeaderRow: View {
             .opacity(isEjecting ? 0 : 1)
         }
         .buttonStyle(.bordered)
-        .tint(.purple)
+        .tint(.red)
         .disabled(isEjecting || hasProtectedVolume)
         .overlay {
           if isEjecting {

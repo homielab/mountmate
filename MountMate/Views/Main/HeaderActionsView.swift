@@ -91,7 +91,7 @@ struct HeaderActionsView: View {
             } else {
               Image(systemName: "eject.circle.fill")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(canEjectAll ? Color.orange : Color.secondary.opacity(0.4))
+                .foregroundStyle(canEjectAll ? Color.red : Color.secondary.opacity(0.4))
             }
           }
           .frame(width: 28, height: 28)

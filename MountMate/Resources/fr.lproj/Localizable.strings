@@ -174,8 +174,8 @@
 "No Network Shares Configured" = "Aucun partage réseau configuré";
 "Add your SMB, NFS or AFP network shares here to mount them automatically or on demand." = "Ajoutez vos partages réseau SMB, NFS ou AFP ici pour les monter automatiquement ou à la demande.";
 "Saved Network Shares" = "Partages réseau enregistrés";
-"Manually Connected Shares" = "Partages connectés manuellement";
-"Eject All Manually Connected Shares" = "Éjecter tous les partages connectés manuellement";
+"Other Network Shares" = "Autres partages réseau";
+"Eject All Other Network Shares" = "Éjecter tous les autres partages réseau";
 "Auto-mount" = "Montage auto";
 "Auto-mounts at login" = "Monte automatiquement à l'ouverture de session";
 "Mount Share" = "Monter le partage";

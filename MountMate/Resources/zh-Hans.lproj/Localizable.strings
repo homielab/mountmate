@@ -174,8 +174,8 @@
 "No Network Shares Configured" = "未配置网络共享";
 "Add your SMB, NFS or AFP network shares here to mount them automatically or on demand." = "在此添加您的 SMB、NFS 或 AFP 网络共享，以便自动或按需挂载。";
 "Saved Network Shares" = "已保存的网络共享";
-"Manually Connected Shares" = "手动连接的共享";
-"Eject All Manually Connected Shares" = "推出所有手动连接的共享";
+"Other Network Shares" = "其他网络共享";
+"Eject All Other Network Shares" = "推出所有其他网络共享";
 "Auto-mount" = "自动挂载";
 "Auto-mounts at login" = "登录时自动挂载";
 "Mount Share" = "挂载共享";

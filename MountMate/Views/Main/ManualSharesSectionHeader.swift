@@ -7,10 +7,10 @@ struct ManualSharesSectionHeader: View {
 
   var body: some View {
     HStack {
-      Label("Manually Connected Shares", systemImage: "network")
+      Label("Other Network Shares", systemImage: "network")
       Spacer()
       SectionHeaderButton(
-        systemImage: "eject.fill", label: "Eject All Manually Connected Shares",
+        systemImage: "eject.fill", label: "Eject All Other Network Shares",
         isBusy: networkManager.isUnmountingManualShares, action: ejectAllManualShares)
     }
     .padding(.trailing, 4)

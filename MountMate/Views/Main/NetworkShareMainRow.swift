@@ -223,6 +223,7 @@ struct NetworkShareMainRow: View {
           )
           .font(.caption)
           .bold()
+          .foregroundStyle(isMounted ? Color.red : Color.blue)
           .opacity(isWorking ? 0 : 1)
         }
         .buttonStyle(.bordered)
