@@ -289,9 +289,21 @@ final class NetworkShareMounter {
   /// Mounts an NFS export with `mount_nfs` (NFS uses no password).
   private func runNFSMount(share: NetworkShare, mountPoint: String) -> MountOutcome {
     let executable = "/sbin/mount_nfs"
-    let result = runProcess(
+    var result = runProcess(
       executable: executable,
-      arguments: NetworkMountPlan.nfsArguments(share: share, mountPoint: mountPoint))
+      arguments: NetworkMountPlan.nfsArguments(
+        share: share, mountPoint: mountPoint, reservedPort: true))
+    if !result.succeeded, !result.timedOut,
+      NetworkMountPlan.shouldRetryNFSWithoutReservedPort(stderr: result.stderr)
+    {
+      Log.network.info(
+        "mount_nfs refused a reserved port for \(share.name, privacy: .private); retrying without resvport."
+      )
+      result = runProcess(
+        executable: executable,
+        arguments: NetworkMountPlan.nfsArguments(
+          share: share, mountPoint: mountPoint, reservedPort: false))
+    }
 
     if result.succeeded { return .success }
     // runProcess terminates the process on timeout, so no mount can follow.

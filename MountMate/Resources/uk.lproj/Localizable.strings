@@ -422,6 +422,7 @@
 "Failed to create mount point at “%1$@”: %2$@" = "Не вдалося створити точку монтування «%1$@»: %2$@";
 "Invalid share configuration" = "Неправильне налаштування спільного ресурсу";
 "Could not mount “%1$@” at “%2$@”.\n\nThe mount location requires administrator privileges. Please use a path within your home folder (e.g., ~/mountmate/%1$@) or leave the Custom Mount Point empty to use the default location." = "Не вдалося підключити «%1$@» у «%2$@».\n\nДля цього місця монтування потрібні права адміністратора. Вкажіть шлях у своїй домашній папці (наприклад, ~/mountmate/%1$@) або залиште поле «Власна точка підключення» порожнім, щоб використати розташування за замовчуванням.";
+"The NFS server “%2$@” refused to mount “%1$@” for this Mac.\n\nCheck that the export allows this Mac’s IP address. If the server only accepts privileged ports, allow other ports too: add “insecure” to the export on Linux, or turn on “Allow connections from non-privileged ports” on Synology." = "NFS-сервер «%2$@» відмовився підключити «%1$@» для цього Mac.\n\nПеревірте, що експорт дозволяє IP-адресу цього Mac. Якщо сервер приймає лише привілейовані порти, дозвольте й інші порти: додайте «insecure» до експорту в Linux або ввімкніть «Allow connections from non-privileged ports» на Synology.";
 "Could not eject: %@" = "Не вдалося вийняти: %@";
 
 "Copy Path" = "Скопіювати шлях";

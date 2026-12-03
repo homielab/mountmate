@@ -309,22 +309,26 @@ enum NetworkMountPlan {
   }
 
   /// The `mount_nfs` arguments for a share: the canonical `server:/export`
-  /// form on `resvport`. The server field may hold a port or an IPv6 host
-  /// (`nas:2049`, `fd00::2`, `[fd00::2]:2049`), which `mount_nfs` cannot take
-  /// raw: the colons would be read as the host/path separator. The host goes
+  /// form, on `resvport` unless `reservedPort` is false (see
+  /// `shouldRetryNFSWithoutReservedPort`). The server field may hold a port
+  /// or an IPv6 host (`nas:2049`, `fd00::2`, `[fd00::2]:2049`), which
+  /// `mount_nfs` cannot take raw: the colons would be read as the host/path
+  /// separator. The host goes
   /// in front of `:/export`, an IPv6 one in brackets (`[fd00::2]:/export`, as
   /// mount_nfs parses it), and the port becomes the `port=N` option
   /// (`man mount_nfs`: "Connect to an NFS server at the given port number").
   /// A read-only share adds `rdonly` (`man mount`), a soft-mount share
   /// `nfsSoftMountOptions`.
-  static func nfsArguments(share: NetworkShare, mountPoint: String) -> [String] {
+  static func nfsArguments(
+    share: NetworkShare, mountPoint: String, reservedPort: Bool = true
+  ) -> [String] {
     let exportPath =
       "/"
       + share.sharePath.trimmingCharacters(
         in: CharacterSet(charactersIn: "/"))
     let address = NetworkShare.hostAndPort(fromServer: share.server)
     let host = address.host.contains(":") ? "[\(address.host)]" : address.host
-    var options = ["resvport"]
+    var options: [String] = reservedPort ? ["resvport"] : []
     if let port = address.port {
       options.append("port=\(port)")
     }
@@ -334,7 +338,16 @@ enum NetworkMountPlan {
     if share.softMount {
       options += nfsSoftMountOptions
     }
-    return ["-o", options.joined(separator: ","), "\(host):\(exportPath)", mountPoint]
+    let target = "\(host):\(exportPath)"
+    if options.isEmpty { return [target, mountPoint] }
+    return ["-o", options.joined(separator: ","), target, mountPoint]
+  }
+
+  /// Whether a failed `mount_nfs` run with `resvport` is worth one more try
+  /// without it: macOS 27 refuses a reserved port to a non-root `mount_nfs`
+  /// with EPERM ("Operation not permitted") before contacting the server.
+  static func shouldRetryNFSWithoutReservedPort(stderr: String) -> Bool {
+    stderr.lowercased().contains("operation not permitted")
   }
 
   /// `mount_nfs` options for a share that must not hang on a dead server
@@ -369,10 +382,12 @@ enum NetworkMountPlan {
 
   /// The user-readable failure for an NFS `mount_nfs` run: the sanitized
   /// stderr (or the bare exit code), with permission failures getting the
-  /// mount-location guidance.
+  /// mount-location guidance outside the home folder and the server-refusal
+  /// guidance inside it.
   static func nfsFailureMessage(
     stderr: String, executable: String, exitCode: Int32?,
-    share: NetworkShare, mountPoint: String
+    share: NetworkShare, mountPoint: String,
+    homeDirectory: String = FileManager.default.homeDirectoryForCurrentUser.path
   ) -> String {
     let rawError =
       stderr.isEmpty
@@ -384,8 +399,15 @@ enum NetworkMountPlan {
     if lower.contains("permission denied") || lower.contains("operation not permitted")
       || lower.contains("not owner")
     {
-      return NetworkMountManager.mountLocationPermissionMessage(
-        share: share, mountPoint: mountPoint)
+      if !mountPoint.hasPrefix(homeDirectory + "/") {
+        return NetworkMountManager.mountLocationPermissionMessage(
+          share: share, mountPoint: mountPoint)
+      }
+      return String(
+        format: NSLocalizedString(
+          "The NFS server “%2$@” refused to mount “%1$@” for this Mac.\n\nCheck that the export allows this Mac’s IP address. If the server only accepts privileged ports, allow other ports too: add “insecure” to the export on Linux, or turn on “Allow connections from non-privileged ports” on Synology.",
+          comment: "Network share mount error: NFS server refused the mount"),
+        share.name, share.server) + "\n\n" + sanitized
     }
     return sanitized
   }

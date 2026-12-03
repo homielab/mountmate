@@ -207,13 +207,49 @@ final class NetworkMountPlanTests: XCTestCase {
     XCTAssertFalse(message.contains("secret"), message)
   }
 
-  func testNFSPermissionFailureGetsTheLocationGuidance() {
+  func testNFSPermissionFailureOutsideHomeGetsTheLocationGuidance() {
     for stderr in ["operation not permitted", "Permission denied", "not owner"] {
       let message = NetworkMountPlan.nfsFailureMessage(
         stderr: stderr, executable: "/sbin/mount_nfs", exitCode: 1,
-        share: nfsShare, mountPoint: "/Users/me/mountmate/export")
+        share: nfsShare, mountPoint: "/Volumes/export", homeDirectory: "/Users/me")
       XCTAssertTrue(message.contains("administrator privileges"), stderr)
     }
+  }
+
+  func testNFSPermissionFailureInsideHomeBlamesTheServerNotTheLocation() {
+    for stderr in ["operation not permitted", "Permission denied", "not owner"] {
+      let message = NetworkMountPlan.nfsFailureMessage(
+        stderr: stderr, executable: "/sbin/mount_nfs", exitCode: 1,
+        share: nfsShare, mountPoint: "/Users/me/mountmate/export", homeDirectory: "/Users/me")
+      XCTAssertFalse(message.contains("administrator privileges"), stderr)
+      XCTAssertTrue(message.contains("nas"), stderr)
+      XCTAssertTrue(message.contains(stderr), stderr)
+    }
+  }
+
+  func testRetryWithoutReservedPortOnlyOnOperationNotPermitted() {
+    let prefix = "mount_nfs: can't mount /x from nas onto /mp: "
+    XCTAssertTrue(
+      NetworkMountPlan.shouldRetryNFSWithoutReservedPort(stderr: prefix + "Operation not permitted")
+    )
+    XCTAssertFalse(
+      NetworkMountPlan.shouldRetryNFSWithoutReservedPort(stderr: prefix + "Permission denied"))
+    XCTAssertFalse(
+      NetworkMountPlan.shouldRetryNFSWithoutReservedPort(stderr: prefix + "Connection refused"))
+  }
+
+  func testNFSArgumentsWithoutReservedPort() {
+    let plain = NetworkShare(
+      name: "s", server: "nas", sharePath: "export", username: "", shareProtocol: .nfs)
+    XCTAssertEqual(
+      NetworkMountPlan.nfsArguments(share: plain, mountPoint: "/mp", reservedPort: false),
+      ["nas:/export", "/mp"])
+    let portReadOnly = NetworkShare(
+      name: "s", server: "nas:2049", sharePath: "export", username: "", shareProtocol: .nfs,
+      readOnly: true)
+    XCTAssertEqual(
+      NetworkMountPlan.nfsArguments(share: portReadOnly, mountPoint: "/mp", reservedPort: false),
+      ["-o", "port=2049,rdonly", "nas:/export", "/mp"])
   }
 
   // MARK: mount point creation failure

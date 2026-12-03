@@ -422,6 +422,7 @@
 "Failed to create mount point at “%1$@”: %2$@" = "Failed to create mount point at “%1$@”: %2$@";
 "Invalid share configuration" = "Invalid share configuration";
 "Could not mount “%1$@” at “%2$@”.\n\nThe mount location requires administrator privileges. Please use a path within your home folder (e.g., ~/mountmate/%1$@) or leave the Custom Mount Point empty to use the default location." = "Could not mount “%1$@” at “%2$@”.\n\nThe mount location requires administrator privileges. Please use a path within your home folder (e.g., ~/mountmate/%1$@) or leave the Custom Mount Point empty to use the default location.";
+"The NFS server “%2$@” refused to mount “%1$@” for this Mac.\n\nCheck that the export allows this Mac’s IP address. If the server only accepts privileged ports, allow other ports too: add “insecure” to the export on Linux, or turn on “Allow connections from non-privileged ports” on Synology." = "The NFS server “%2$@” refused to mount “%1$@” for this Mac.\n\nCheck that the export allows this Mac’s IP address. If the server only accepts privileged ports, allow other ports too: add “insecure” to the export on Linux, or turn on “Allow connections from non-privileged ports” on Synology.";
 "Could not eject: %@" = "Could not eject: %@";
 
 "Copy Path" = "Copy Path";

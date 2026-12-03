@@ -422,6 +422,7 @@
 "Failed to create mount point at “%1$@”: %2$@" = "Không thể tạo điểm gắn kết tại “%1$@”: %2$@";
 "Invalid share configuration" = "Cấu hình chia sẻ không hợp lệ";
 "Could not mount “%1$@” at “%2$@”.\n\nThe mount location requires administrator privileges. Please use a path within your home folder (e.g., ~/mountmate/%1$@) or leave the Custom Mount Point empty to use the default location." = "Không thể gắn “%1$@” tại “%2$@”.\n\nVị trí gắn kết cần quyền quản trị viên. Hãy dùng một đường dẫn trong thư mục người dùng (ví dụ ~/mountmate/%1$@) hoặc để trống Điểm gắn tùy chỉnh để dùng vị trí mặc định.";
+"The NFS server “%2$@” refused to mount “%1$@” for this Mac.\n\nCheck that the export allows this Mac’s IP address. If the server only accepts privileged ports, allow other ports too: add “insecure” to the export on Linux, or turn on “Allow connections from non-privileged ports” on Synology." = "Máy chủ NFS “%2$@” đã từ chối gắn “%1$@” cho máy Mac này.\n\nHãy kiểm tra export có cho phép địa chỉ IP của máy Mac này không. Nếu máy chủ chỉ chấp nhận cổng đặc quyền, hãy cho phép cả cổng khác: thêm “insecure” vào export trên Linux, hoặc bật “Allow connections from non-privileged ports” trên Synology.";
 "Could not eject: %@" = "Không thể đẩy ra: %@";
 
 "Copy Path" = "Sao chép đường dẫn";

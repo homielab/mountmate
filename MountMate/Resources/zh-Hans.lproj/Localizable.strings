@@ -422,6 +422,7 @@
 "Failed to create mount point at “%1$@”: %2$@" = "无法在“%1$@”创建挂载点：%2$@";
 "Invalid share configuration" = "共享配置无效";
 "Could not mount “%1$@” at “%2$@”.\n\nThe mount location requires administrator privileges. Please use a path within your home folder (e.g., ~/mountmate/%1$@) or leave the Custom Mount Point empty to use the default location." = "无法将“%1$@”挂载到“%2$@”。\n\n此挂载位置需要管理员权限。请使用个人文件夹中的路径（例如 ~/mountmate/%1$@），或将自定义挂载点留空以使用默认位置。";
+"The NFS server “%2$@” refused to mount “%1$@” for this Mac.\n\nCheck that the export allows this Mac’s IP address. If the server only accepts privileged ports, allow other ports too: add “insecure” to the export on Linux, or turn on “Allow connections from non-privileged ports” on Synology." = "NFS 服务器“%2$@”拒绝为这台 Mac 挂载“%1$@”。\n\n请检查该导出是否允许这台 Mac 的 IP 地址。如果服务器只接受特权端口，请同时允许其他端口：在 Linux 上给导出添加“insecure”，或在 Synology 上开启“Allow connections from non-privileged ports”。";
 "Could not eject: %@" = "无法推出：%@";
 
 "Copy Path" = "拷贝路径";

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- NFS shares mount again on macOS 27. When an NFS server refuses the Mac, the error now explains how to allow it instead of blaming the mount location.
+
 ## [6.8] - 2026-12-02
 
 ### Added

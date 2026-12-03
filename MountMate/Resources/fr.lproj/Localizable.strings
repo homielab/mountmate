@@ -422,6 +422,7 @@
 "Failed to create mount point at “%1$@”: %2$@" = "Échec de la création du point de montage « %1$@ » : %2$@";
 "Invalid share configuration" = "Configuration du partage non valide";
 "Could not mount “%1$@” at “%2$@”.\n\nThe mount location requires administrator privileges. Please use a path within your home folder (e.g., ~/mountmate/%1$@) or leave the Custom Mount Point empty to use the default location." = "Impossible de monter « %1$@ » sur « %2$@ ».\n\nL’emplacement de montage nécessite des privilèges d’administrateur. Utilisez un chemin dans votre dossier personnel (par exemple ~/mountmate/%1$@) ou laissez le point de montage personnalisé vide pour utiliser l’emplacement par défaut.";
+"The NFS server “%2$@” refused to mount “%1$@” for this Mac.\n\nCheck that the export allows this Mac’s IP address. If the server only accepts privileged ports, allow other ports too: add “insecure” to the export on Linux, or turn on “Allow connections from non-privileged ports” on Synology." = "Le serveur NFS « %2$@ » a refusé de monter « %1$@ » pour ce Mac.\n\nVérifiez que l’export autorise l’adresse IP de ce Mac. Si le serveur n’accepte que les ports privilégiés, autorisez aussi les autres ports : ajoutez « insecure » à l’export sous Linux, ou activez « Allow connections from non-privileged ports » sur Synology.";
 "Could not eject: %@" = "Impossible d’éjecter : %@";
 
 "Copy Path" = "Copier le chemin";
