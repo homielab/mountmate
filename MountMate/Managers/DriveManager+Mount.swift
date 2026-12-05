@@ -158,7 +158,7 @@ extension DriveManager {
       // silent try of its saved password; the spinner stays meanwhile.
       self.unlocker.unlockSilently(
         volume, afterMount: result,
-        hasSavedPassword: self.volumeIDsWithSavedPassword.contains(volume.id),
+        hasSavedPassword: self.volumeIDsWithSavedPassword.contains(volume.keychainAccount),
         approvesMount: isUserInitiated
       ) { unlocked in
         unlocked ? succeed() : fail()

@@ -44,7 +44,7 @@ MountMate fixes that with one click from the menu bar: no Terminal, no Disk Util
 - **Automatic unmount** when the Mac sleeps, the screen locks or a disk sits idle, and mount again on wake or unlock.
 - **Block auto-mount** of USB disks at plug-in or login, optionally at startup too (`/etc/fstab`).
 - **Custom mount points** for volumes and network shares.
-- **Encrypted APFS**: unlock volumes, optionally saving the password in the Keychain.
+- **Encrypted drives**: unlock APFS volumes and encrypted Mac OS Extended drives, optionally saving the password in the Keychain.
 - **Network shares**: auto-mount SMB, NFS and WebDAV (Nextcloud, Synology) at login, with Keep Alive to reconnect when they drop. Existing AFP shares still work, with a deprecation notice.
 - **Health warnings**: "Almost full" and SMART alerts, plus optional notifications.
 - **Your list, your way**: ignore, protect or pin volumes, show Apple RAID as one disk, choose what the popover lists.

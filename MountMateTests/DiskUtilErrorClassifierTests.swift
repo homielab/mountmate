@@ -83,6 +83,10 @@ final class DiskUtilErrorClassifierTests: XCTestCase {
       (result(stderr: "Error: Incorrect Passphrase"), true),
       (result(stderr: "The password you entered is not valid"), true),
       (result(stderr: "Wrong password"), true),
+      (
+        result(stderr: "Error beginning CoreStorage Logical Volume unlock: Incorrect password."),
+        true
+      ),
       (result(stderr: "Resource busy"), false),
       (result(stderr: "Incorrect"), false),
       (result(stderr: "Error: -69749", exitCode: nil, timedOut: true), false),
@@ -151,6 +155,8 @@ final class DiskUtilErrorClassifierTests: XCTestCase {
       "This is an encrypted and locked APFS Volume; use \"diskutil apfs unlockVolume\"",
       "Volume is encrypted and locked, run diskutil apfs unlockVolume first",
       "use diskutil apfs unlockVolume disk5s1",
+      "disk17 is a CoreStorage Logical Volume which is locked; use \"diskutil coreStorage unlockVolume\"",
+      "The target Core Storage volume is locked.",
     ]
     for sample in samples {
       XCTAssertTrue(

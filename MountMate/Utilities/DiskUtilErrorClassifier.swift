@@ -35,7 +35,8 @@ enum DiskUtilErrorClassifier {
     return result.stderr
   }
 
-  /// True when `diskutil apfs unlockVolume` rejected the passphrase itself
+  /// True when `diskutil apfs unlockVolume` or `diskutil coreStorage
+  /// unlockVolume` rejected the passphrase itself
   /// (as opposed to a timeout or any other failure).
   static func isWrongPassphrase(_ result: ProcessResult) -> Bool {
     guard !result.timedOut else { return false }
@@ -78,9 +79,11 @@ enum DiskUtilErrorClassifier {
   }
 
   /// Matches diskutil's "encrypted and locked ... use unlockVolume" sentence
-  /// loosely, so a changed wording or quoting still counts as locked.
+  /// (APFS and CoreStorage) loosely, so a changed wording or quoting still
+  /// counts as locked.
   private static func mentionsLockedVolume(_ lowerCaseError: String) -> Bool {
     lowerCaseError.contains("encrypted and locked") || lowerCaseError.contains("unlockvolume")
+      || lowerCaseError.contains("core storage volume is locked")
   }
 
   /// True when a mount failed only because the volume is encrypted and still

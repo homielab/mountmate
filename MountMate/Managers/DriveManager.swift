@@ -52,7 +52,8 @@ class DriveManager: ObservableObject {
   /// treated as removable (no eject, Unmount All, Mount All or sleep unmount)
   /// until a later refresh confirms what they are.
   @Published private(set) var unverifiedDiskIDs: Set<String> = []
-  /// Volumes (by `Volume.id`) with an unlock password saved in the Keychain.
+  /// Volumes (by `Volume.keychainAccount`) with an unlock password saved in
+  /// the Keychain.
   /// Read once at launch (attributes only, no access prompt), then kept up
   /// to date as passwords are saved and forgotten.
   @Published var volumeIDsWithSavedPassword: Set<String> = []
@@ -599,7 +600,7 @@ class DriveManager: ObservableObject {
           unlocks.enter()
           self.unlocker.unlockSilently(
             volume, afterMount: result,
-            hasSavedPassword: self.volumeIDsWithSavedPassword.contains(volume.id),
+            hasSavedPassword: self.volumeIDsWithSavedPassword.contains(volume.keychainAccount),
             approvesMount: true
           ) { _ in unlocks.leave() }
         }

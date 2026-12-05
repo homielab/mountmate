@@ -32,7 +32,7 @@ enum SavedPasswordChange: Equatable {
   case loaded(Set<String>)
 }
 
-/// What to do after `diskutil apfs unlockVolume` failed.
+/// What to do after `diskutil apfs|coreStorage unlockVolume` failed.
 enum UnlockRetryDecision: Equatable {
   /// Ask for the password again. `passwordFailed` selects the "That password
   /// didn't work" wording; `logSavedPasswordFailure` marks a saved password
@@ -81,15 +81,16 @@ enum SilentUnlockRules {
   }
 }
 
-/// Unlocks encrypted APFS volumes: tries the saved Keychain password, asks
-/// for one when needed, and saves it only after it worked. The passphrase
+/// Unlocks encrypted APFS volumes and encrypted Mac OS Extended
+/// (CoreStorage) drives: tries the saved Keychain password, asks for one
+/// when needed, and saves it only after it worked. The passphrase
 /// reaches `diskutil` through stdin only, never arguments or logs.
 final class EncryptedVolumeUnlocker {
   private unowned let host: EncryptedVolumeUnlockerHost
   private let store: UnlockPasswordStore
   /// Main thread only. Typed passwords rejected so far, per volume.
   private var typedFailures: [String: Int] = [:]
-  /// Main thread only. Volumes whose saved password diskutil rejected.
+  /// Main thread only. Keychain accounts whose saved password diskutil rejected.
   private var rejectedSavedPasswords: Set<String> = []
 
   init(host: EncryptedVolumeUnlockerHost, store: UnlockPasswordStore = KeychainManager.shared) {
@@ -120,11 +121,11 @@ final class EncryptedVolumeUnlocker {
   /// could not be read, in which case the password prompt says why.
   func unlockWithSavedPassword(_ volume: Volume) -> Bool {
     let saved: String
-    switch store.read(account: volume.id) {
+    switch store.read(account: volume.keychainAccount) {
     case .found(let password) where !password.isEmpty:
       saved = password
     case .found, .notFound:
-      host.updateSavedPasswordIDs(.forgotten(volume.id))
+      host.updateSavedPasswordIDs(.forgotten(volume.keychainAccount))
       return false
     case .failed(let status):
       Log.drive.error("Could not read the saved password from the Keychain (\(status))")
@@ -159,19 +160,19 @@ final class EncryptedVolumeUnlocker {
       SilentUnlockRules.shouldTrySavedPassword(
         mountFailedLocked: DiskUtilErrorClassifier.isLockedVolumeFailure(mountResult),
         hasSavedPassword: hasSavedPassword,
-        savedPasswordRejected: rejectedSavedPasswords.contains(volume.id))
+        savedPasswordRejected: rejectedSavedPasswords.contains(volume.keychainAccount))
     else {
       completion(false)
       return
     }
     DispatchQueue.global(qos: .userInitiated).async {
-      let read = self.store.read(account: volume.id)
+      let read = self.store.read(account: volume.keychainAccount)
       guard case .found(let saved) = read, !saved.isEmpty else {
         DispatchQueue.main.async {
           if case .failed(let status) = read {
             Log.drive.error("Could not read the saved password from the Keychain (\(status))")
           } else {
-            self.host.updateSavedPasswordIDs(.forgotten(volume.id))
+            self.host.updateSavedPasswordIDs(.forgotten(volume.keychainAccount))
           }
           completion(false)
         }
@@ -182,7 +183,7 @@ final class EncryptedVolumeUnlocker {
         NotificationCenter.default.post(name: .willManuallyMount, object: nil, userInfo: userInfo)
       }
       let result = self.host.runDiskUtil(
-        arguments: ["apfs", "unlockVolume", volume.deviceIdentifier, "-stdinpassphrase"],
+        arguments: Self.unlockArguments(for: volume),
         input: Data(saved.utf8))
       if approvesMount {
         NotificationCenter.default.post(
@@ -190,9 +191,9 @@ final class EncryptedVolumeUnlocker {
       }
       DispatchQueue.main.async {
         if result.succeeded {
-          self.rejectedSavedPasswords.remove(volume.id)
+          self.rejectedSavedPasswords.remove(volume.keychainAccount)
         } else if DiskUtilErrorClassifier.isWrongPassphrase(result) {
-          self.rejectedSavedPasswords.insert(volume.id)
+          self.rejectedSavedPasswords.insert(volume.keychainAccount)
           Log.drive.notice(
             "Saved password of a locked volume was rejected; not retried until unlocked by hand")
         } else {
@@ -213,17 +214,29 @@ final class EncryptedVolumeUnlocker {
     store: PasswordStore
   ) -> OSStatus? {
     guard unlocked, remember else { return nil }
-    return store.save(password: passphrase, for: volume.id, name: volume.name, kind: .apfsVolume)
+    return store.save(
+      password: passphrase, for: volume.keychainAccount, name: volume.name, kind: .apfsVolume)
   }
 
-  /// Runs `diskutil apfs unlockVolume` (which also mounts the volume).
-  /// Blocking; call off the main thread.
+  /// The `diskutil` arguments that unlock and mount `volume`, the passphrase
+  /// read from stdin. A CoreStorage volume is unlocked by its logical volume
+  /// UUID (it may not be online while locked), an APFS volume by its BSD
+  /// name, never `volume.id` (it can be "<uuid>#<device>").
+  static func unlockArguments(for volume: Volume) -> [String] {
+    if let lvUUID = volume.coreStorageLVUUID {
+      return ["coreStorage", "unlockVolume", lvUUID, "-stdinpassphrase"]
+    }
+    return ["apfs", "unlockVolume", volume.deviceIdentifier, "-stdinpassphrase"]
+  }
+
+  /// Runs `diskutil apfs unlockVolume` or `diskutil coreStorage unlockVolume`
+  /// (both also mount the volume). Blocking; call off the main thread.
   private func performUnlock(
     volume: Volume, passphrase: String, isSavedPassword: Bool, rememberPassphrase: Bool = false,
     forgetSavedPassword: Bool = false
   ) {
     let result = host.runDiskUtil(
-      arguments: ["apfs", "unlockVolume", volume.deviceIdentifier, "-stdinpassphrase"],
+      arguments: Self.unlockArguments(for: volume),
       input: Data(passphrase.utf8))
     let saveStatus = Self.rememberPassphraseIfUnlocked(
       passphrase, for: volume, unlocked: result.succeeded, remember: rememberPassphrase,
@@ -233,7 +246,7 @@ final class EncryptedVolumeUnlocker {
     // when the user ticked the box.
     var forgotten = false
     if result.succeeded, forgetSavedPassword, !rememberPassphrase {
-      let status = store.delete(account: volume.id)
+      let status = store.delete(account: volume.keychainAccount)
       forgotten = status == errSecSuccess || status == errSecItemNotFound
     }
     // Withdraw the single-use mount approval posted before unlocking, under
@@ -243,8 +256,8 @@ final class EncryptedVolumeUnlocker {
     DispatchQueue.main.async {
       guard !result.succeeded else {
         self.typedFailures[volume.id] = nil
-        self.rejectedSavedPasswords.remove(volume.id)
-        if forgotten { self.host.updateSavedPasswordIDs(.forgotten(volume.id)) }
+        self.rejectedSavedPasswords.remove(volume.keychainAccount)
+        if forgotten { self.host.updateSavedPasswordIDs(.forgotten(volume.keychainAccount)) }
         if let saveStatus {
           self.handlePassphraseSaveResult(saveStatus, for: volume)
         }
@@ -255,7 +268,7 @@ final class EncryptedVolumeUnlocker {
       let wrongPassphrase = DiskUtilErrorClassifier.isWrongPassphrase(result)
       if isSavedPassword {
         // Only a confirmed rejection marks it stale; a timeout never does.
-        if wrongPassphrase { self.rejectedSavedPasswords.insert(volume.id) }
+        if wrongPassphrase { self.rejectedSavedPasswords.insert(volume.keychainAccount) }
       } else if wrongPassphrase {
         self.typedFailures[volume.id, default: 0] += 1
       }
@@ -302,7 +315,7 @@ final class EncryptedVolumeUnlocker {
   /// be saved (the volume is unlocked either way).
   private func handlePassphraseSaveResult(_ status: OSStatus, for volume: Volume) {
     guard status != errSecSuccess else {
-      host.updateSavedPasswordIDs(.saved(volume.id))
+      host.updateSavedPasswordIDs(.saved(volume.keychainAccount))
       return
     }
     host.showAlert(
@@ -319,7 +332,7 @@ final class EncryptedVolumeUnlocker {
   /// Deletes the saved unlock password of an APFS volume.
   func forgetSavedPassword(for volume: Volume) {
     DispatchQueue.global(qos: .userInitiated).async {
-      let status = self.store.delete(account: volume.id)
+      let status = self.store.delete(account: volume.keychainAccount)
       DispatchQueue.main.async {
         guard status == errSecSuccess || status == errSecItemNotFound else {
           self.host.showAlert(
@@ -333,7 +346,7 @@ final class EncryptedVolumeUnlocker {
               kind: .basic))
           return
         }
-        self.host.updateSavedPasswordIDs(.forgotten(volume.id))
+        self.host.updateSavedPasswordIDs(.forgotten(volume.keychainAccount))
       }
     }
   }
@@ -375,7 +388,7 @@ final class EncryptedVolumeUnlocker {
           format: NSLocalizedString(
             "Enter the password to unlock “%@”", comment: "Alert message"), volume.name))
     if !passwordFailed { typedFailures[volume.id] = nil }
-    let offersForget = rejectedSavedPasswords.contains(volume.id)
+    let offersForget = rejectedSavedPasswords.contains(volume.keychainAccount)
     let handler = { (passphrase: String, saveInKeychain: Bool, forgetSaved: Bool) in
       // Saved or forgotten only after the unlock succeeds (see performUnlock).
       self.mountLockedVolume(

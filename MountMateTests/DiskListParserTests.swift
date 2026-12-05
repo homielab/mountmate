@@ -646,10 +646,44 @@ final class DiskListParserTests: XCTestCase {
     XCTAssertEqual(raid.diskType, .physical)
     XCTAssertEqual(raid.type, NSLocalizedString("Apple RAID", comment: "Apple RAID"))
 
+    let coreStorage = DiskListParser.connectionInfo(
+      from: [
+        "CoreStorageLVUUID": "0A1B2C3D-4E5F-4061-8273-94A5B6C7D8E9",
+        "VirtualOrPhysical": "Virtual", "BusProtocol": "USB",
+      ], isInternal: false)
+    XCTAssertEqual(coreStorage.diskType, .physical)
+    XCTAssertEqual(coreStorage.type, "USB")
+
     let internalDisk = DiskListParser.connectionInfo(
       from: ["BusProtocol": "PCI-Express"], isInternal: true)
     XCTAssertEqual(internalDisk.diskType, .internalDisk)
     XCTAssertEqual(internalDisk.type, "PCI-Express")
+  }
+
+  func testCoreStorageVolumeIsAnExternalDriveUnlockedByItsLVUUID() throws {
+    let lvUUID = "0A1B2C3D-4E5F-4061-8273-94A5B6C7D8E9"
+    let disks: [[String: Any]] = [
+      [
+        "DeviceIdentifier": "disk17", "Content": "Apple_HFS", "VolumeName": "Backup",
+        "Size": Int64(1_000),
+      ]
+    ]
+    let info: [String: [String: Any]] = [
+      "disk17": [
+        "Internal": false, "BusProtocol": "USB", "VirtualOrPhysical": "Virtual",
+        "CoreStorageLVUUID": lvUUID, "CoreStorageEncrypted": true,
+      ]
+    ]
+
+    let result = DiskListParser(fileSystemUsage: { _ in .failed })
+      .parse(allDisksAndPartitions: disks, rootInfo: info, unclassifiedDiskIDs: [])
+
+    XCTAssertEqual(result.disks.count, 1)
+    let disk = try XCTUnwrap(result.disks.first)
+    XCTAssertEqual(disk.type, .physical)
+    XCTAssertEqual(disk.connectionType, "USB")
+    XCTAssertEqual(disk.partitions.map(\.coreStorageLVUUID), [lvUUID])
+    XCTAssertEqual(disk.partitions.map(\.keychainAccount), [lvUUID])
   }
 
   func testFallbackConnectionInfoNeverMakesUnknownDisksRemovable() {

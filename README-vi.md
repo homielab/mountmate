@@ -44,7 +44,7 @@ MountMate giải quyết bằng một cú click trên thanh menu: không Termina
 - **Tự unmount** khi máy ngủ, khi khoá màn hình hoặc khi ổ không dùng, và mount lại khi máy thức hoặc mở khoá.
 - **Chặn tự mount** ổ USB khi cắm hoặc khi đăng nhập, tuỳ chọn chặn cả lúc khởi động (`/etc/fstab`).
 - **Điểm mount tuỳ chọn** cho phân vùng và network share.
-- **APFS mã hoá**: mở khoá phân vùng, có thể lưu mật khẩu vào Keychain.
+- **Ổ mã hoá**: mở khoá phân vùng APFS và ổ Mac OS Extended mã hoá, có thể lưu mật khẩu vào Keychain.
 - **Network share**: tự mount SMB, NFS và WebDAV (Nextcloud, Synology) khi đăng nhập, Keep Alive nối lại khi bị rớt. Share AFP cũ vẫn dùng được, kèm nhãn không còn hỗ trợ.
 - **Cảnh báo sức khoẻ ổ**: "Almost full" và SMART, cùng thông báo tuỳ chọn.
 - **Danh sách theo ý bạn**: Ignore, Protect hoặc Pin phân vùng, hiện Apple RAID thành một ổ, chọn những gì popover hiển thị.

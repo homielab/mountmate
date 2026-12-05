@@ -58,7 +58,7 @@ struct DriveListView: View {
           isKeepAlive: persistence.isVolumeKeepAlive(volume),
           isReconnecting: volume.compositeId.map { reconnecting.contains($0) } ?? false,
           customMountPoint: persistence.customMountPoint(for: volume)?.mountPoint,
-          hasSavedPassword: savedPasswords.contains(volume.id),
+          hasSavedPassword: savedPasswords.contains(volume.keychainAccount),
           canUnmountWhenIdle: disk.type == .physical && volume.category == .user
             && volume.compositeId != nil,
           idleUnmountMinutes: persistence.idleUnmountMinutes(for: volume),

@@ -144,6 +144,24 @@ final class EncryptedVolumeUnlockerTests: XCTestCase {
       host.unlockArguments, [["apfs", "unlockVolume", "disk6s1", "-stdinpassphrase"]])
   }
 
+  func testCoreStorageVolumeIsUnlockedByItsLVUUIDWithThePasswordSavedUnderIt() {
+    let host = FakeUnlockHost(
+      result: ProcessResult(stdout: "Unlocked", stderr: "", exitCode: 0, timedOut: false))
+    let lvUUID = "0A1B2C3D-4E5F-4061-8273-94A5B6C7D8E9"
+    let unlocker = EncryptedVolumeUnlocker(
+      host: host, store: FakeUnlockStore(passwords: [lvUUID: "secret"]))
+    var locked = Volume(
+      id: "disk17", deviceIdentifier: "disk17", diskUUID: nil, name: "Backup",
+      isMounted: false, mountPoint: nil, freeSpace: nil, totalSize: nil, usedSpace: nil,
+      usedBytes: nil, fileSystemType: "Apple_HFS", usagePercentage: nil, category: .user,
+      isProtected: false, snapshots: [], storageError: nil)
+    locked.coreStorageLVUUID = lvUUID
+
+    XCTAssertTrue(silentUnlock(unlocker, volume: locked))
+    XCTAssertEqual(
+      host.unlockArguments, [["coreStorage", "unlockVolume", lvUUID, "-stdinpassphrase"]])
+  }
+
   func testSilentUnlockWithoutSavedPasswordRunsNothing() {
     let host = FakeUnlockHost(result: failure(stderr: ""))
     let unlocker = EncryptedVolumeUnlocker(host: host, store: FakeUnlockStore(passwords: [:]))
@@ -199,7 +217,7 @@ private final class FakeUnlockHost: EncryptedVolumeUnlockerHost, @unchecked Send
   var unlockCalls: Int { lock.withLock { calls } }
 
   func runDiskUtil(arguments: [String], input: Data) -> ProcessResult {
-    if arguments.starts(with: ["apfs", "unlockVolume"]) {
+    if arguments.dropFirst().first == "unlockVolume" {
       lock.withLock {
         calls += 1
         unlockArgs.append(arguments)

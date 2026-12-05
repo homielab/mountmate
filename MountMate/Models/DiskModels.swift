@@ -23,6 +23,15 @@ enum DiskTopology {
     return false
   }
 
+  /// The logical volume UUID of a CoreStorage logical volume (an encrypted
+  /// Mac OS Extended drive), from its whole disk's `diskutil info`. Such a
+  /// disk is virtual but is a real drive, not a disk image, and is unlocked
+  /// by this UUID (`diskutil coreStorage unlockVolume`), not by its BSD name.
+  static func coreStorageLVUUID(_ info: [String: Any]?) -> String? {
+    guard let uuid = info?["CoreStorageLVUUID"] as? String, !uuid.isEmpty else { return nil }
+    return uuid
+  }
+
   static func isRAIDMember(_ info: [String: Any]?, partitions: [[String: Any]]? = nil) -> Bool {
     if let partitions {
       for p in partitions {
@@ -110,6 +119,15 @@ struct Volume: Identifiable, Hashable, Sendable {
 
   /// The volume's size in bytes, when diskutil reports one.
   var totalBytes: Int64?
+
+  /// Set when the volume is on a CoreStorage logical volume (an encrypted
+  /// Mac OS Extended drive); see `DiskTopology.coreStorageLVUUID`.
+  var coreStorageLVUUID: String?
+
+  /// Keychain account of the volume's unlock password. A CoreStorage volume
+  /// uses its logical volume UUID: while locked it may have no volume UUID,
+  /// so `id` would be a BSD name another disk can get later.
+  var keychainAccount: String { coreStorageLVUUID ?? id }
 
   /// The user turned off the low-space warning for this volume.
   var isLowSpaceMuted: Bool = false

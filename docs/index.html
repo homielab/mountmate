@@ -100,7 +100,7 @@
           "Mount, unmount and eject external drives from the menu bar",
           "Mount SMB, NFS and WebDAV network shares with Keychain passwords",
           "Keep Alive stops drives from sleeping and reconnects shares",
-          "Unlock encrypted APFS volumes",
+          "Unlock encrypted APFS volumes and Mac OS Extended drives",
           "Block disks from mounting at startup",
           "Unmount when idle and mount again on wake",
           "Global keyboard shortcuts and Shortcuts app actions",
@@ -1060,7 +1060,8 @@
           <div class="card">
             <h3>Encrypted volumes</h3>
             <p>
-              Unlock encrypted APFS volumes from the menu bar and optionally
+              Unlock encrypted APFS volumes and Mac OS Extended drives from the
+              menu bar and optionally
               remember the password in your Keychain; it is saved only after the
               volume unlocks, and you can forget it at any time. Keep Alive, Mount
               Again on Wake and Mount All use a saved password without asking.
@@ -1267,7 +1268,7 @@
             <summary>Where are my passwords stored?</summary>
             <p>
               In the macOS Keychain, never in a file and never in the logs.
-              For an encrypted APFS volume the password is saved only if you
+              For an encrypted volume the password is saved only if you
               choose to remember it, and only after it has unlocked the
               volume; right-click the volume and pick “Forget Saved Password”
               to remove it. Items are labeled “MountMate – name”, so they are

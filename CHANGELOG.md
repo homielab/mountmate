@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- Encrypted Mac OS Extended drives now unlock with their password and are listed with your external drives, not under Disk Images.
+
 ## [6.9] - 2026-12-04
 
 ### Fixed

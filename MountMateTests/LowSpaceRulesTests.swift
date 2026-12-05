@@ -234,6 +234,15 @@ final class LowSpaceRulesTests: XCTestCase {
     XCTAssertEqual(LowSpaceRules.pollCandidates(in: failed).map(\.id), ["6"])
   }
 
+  func testPolledUsageKeepsTheCoreStorageUnlockID() {
+    var encrypted = volume("1", used: 0.5)
+    encrypted.coreStorageLVUUID = "0A1B2C3D-4E5F-4061-8273-94A5B6C7D8E9"
+    let polled = LowSpaceRules.applyingPolledUsage(
+      ["/Volumes/1": .usage(total: 1000, free: 40)], to: [disk([encrypted])])
+    XCTAssertEqual(polled[0].partitions[0].usagePercentage, 0.96)
+    XCTAssertEqual(polled[0].partitions[0].keychainAccount, encrypted.keychainAccount)
+  }
+
   func testPolledUsageReplacesOnlyTheReadExternalVolumes() {
     var container = disk([])
     container.containers = [APFSContainer(id: "disk10", volumes: [volume("2", used: 0.5)])]

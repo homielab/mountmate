@@ -225,6 +225,10 @@ struct DiskListParser {
         }
       }
 
+      if let lvUUID = DiskTopology.coreStorageLVUUID(infoPlist) {
+        for index in partitions.indices { partitions[index].coreStorageLVUUID = lvUUID }
+      }
+
       if !partitions.isEmpty || !containers.isEmpty {
         let connectionInfo =
           infoPlist != nil
@@ -363,12 +367,14 @@ struct DiskListParser {
     }
 
     let isRAIDMaster = DiskTopology.isRAIDMaster(info)
+    // A CoreStorage logical volume is virtual too, but it is a real drive.
+    let isCoreStorage = DiskTopology.coreStorageLVUUID(info) != nil
     let isVirtual = info["VirtualOrPhysical"] as? String == "Virtual"
 
     let diskType: PhysicalDiskType
     if isInternal {
       diskType = .internalDisk
-    } else if isVirtual && !isRAIDMaster {
+    } else if isVirtual && !isRAIDMaster && !isCoreStorage {
       diskType = .diskImage
     } else {
       diskType = .physical

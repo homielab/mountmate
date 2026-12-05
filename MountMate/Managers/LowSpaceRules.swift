@@ -136,6 +136,7 @@ enum LowSpaceRules {
       updated.totalBytes = volume.totalBytes
       updated.isLowSpaceMuted = volume.isLowSpaceMuted
       updated.mountedFileSystemType = volume.mountedFileSystemType
+      updated.coreStorageLVUUID = volume.coreStorageLVUUID
       return updated
     }
     return disks.map { disk in
