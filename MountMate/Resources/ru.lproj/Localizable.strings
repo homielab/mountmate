@@ -321,6 +321,7 @@
 "Import SMB, NFS or AFP shares that are currently mounted in Finder" = "Импортировать ресурсы SMB, NFS или AFP, подключённые сейчас в Finder";
 "No mounted SMB, NFS or AFP shares were found." = "Подключённые ресурсы SMB, NFS или AFP не найдены.";
 "Those mounted shares are already in MountMate." = "Эти подключённые ресурсы уже есть в MountMate.";
+"Some mounted shares could not be added because their name or mount folder is not valid." = "Некоторые подключённые ресурсы не удалось добавить: их имя или папка подключения недействительны.";
 "Access to the share “%@” was denied by the server." = "Сервер отказал в доступе к ресурсу «%@».";
 "Another volume is already mounted at “%@”." = "В «%@» уже смонтирован другой том.";
 "Authentication failed for “%@”. Check the username and password." = "Не удалось выполнить аутентификацию для «%@». Проверьте имя пользователя и пароль.";
@@ -639,6 +640,7 @@
 "Not Tracked by MountMate" = "Не отслеживается MountMate: это правило /etc/fstab всё ещё действует. Удалите его, чтобы том подключался в стандартное место.";
 "Custom mount rule removed." = "Правило монтирования удалено.";
 "Share Not Added Mount Point In Use" = "«%1$@» не добавлен: %2$@";
+"Share Not Added Invalid Server" = "«%1$@» не добавлен: адрес сервера «%2$@» недействителен.";
 
 "“%@” is still being mounted, unmounted or unlocked. Try again when it is done." = "«%@» ещё подключается, отключается или разблокируется. Повторите, когда это завершится.";
 "A volume on this disk is protected. Turn off Protect to eject it." = "Том на этом диске защищён. Отключите защиту, чтобы извлечь диск.";

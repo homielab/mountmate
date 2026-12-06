@@ -251,8 +251,12 @@ enum NetworkShareBackup {
     /// Imported shares whose custom mount point could not work on this Mac
     /// (another user's home, a missing folder) and now use the default one.
     var resetMountPoints = 0
+    /// One line per share left out because its server address is not valid.
+    var invalidServers: [String] = []
 
-    var skipped: Int { duplicates + invalid + mountPointConflicts.count }
+    var skipped: Int {
+      duplicates + invalid + mountPointConflicts.count + invalidServers.count
+    }
   }
 
   /// What importing `data` next to `existing` shares would add.
@@ -322,6 +326,13 @@ enum NetworkShareBackup {
               "Share Not Added Mount Point In Use",
               comment: "Share import result: share name, then why its mount point is taken"),
             share.name, MountPointClaims.message(for: claim)))
+      } else if NetworkShare.serverAddressProblem(share.server) != nil {
+        plan.invalidServers.append(
+          String(
+            format: NSLocalizedString(
+              "Share Not Added Invalid Server",
+              comment: "Share import result: share name, then its server address"),
+            share.name, share.server))
       } else {
         plan.invalid += 1
       }
@@ -330,8 +341,10 @@ enum NetworkShareBackup {
   }
 
   /// The message after Import Mounted or a drop of `discovered` mounted
-  /// shares: how many were added, or why none were, then each share left out
-  /// because its mount point is in use.
+  /// shares: how many were added, or why none were (nothing found, all
+  /// already saved), a note when a name or mount folder was not valid, then
+  /// each share left out because its mount point is in use or its server
+  /// address is not valid.
   static func mountedImportMessage(
     for plan: ImportPlan, discovered: Int, bundle: Bundle = .main, locale: Locale = .current
   ) -> String {
@@ -340,16 +353,23 @@ enum NetworkShareBackup {
       sentences.append(
         PluralizedString.format(
           "shares.imported", plan.shares.count, bundle: bundle, locale: locale))
-    } else if discovered > plan.mountPointConflicts.count {
-      sentences.append(
-        bundle.localizedString(
-          forKey: "Those mounted shares are already in MountMate.", value: nil, table: nil))
     } else if discovered == 0 {
       sentences.append(
         bundle.localizedString(
           forKey: "No mounted SMB, NFS or AFP shares were found.", value: nil, table: nil))
+    } else if plan.duplicates > 0 {
+      sentences.append(
+        bundle.localizedString(
+          forKey: "Those mounted shares are already in MountMate.", value: nil, table: nil))
     }
-    return (sentences + plan.mountPointConflicts).joined(separator: " ")
+    if plan.invalid > 0 {
+      sentences.append(
+        bundle.localizedString(
+          forKey:
+            "Some mounted shares could not be added because their name or mount folder is not valid.",
+          value: nil, table: nil))
+    }
+    return (sentences + plan.mountPointConflicts + plan.invalidServers).joined(separator: " ")
   }
 
   /// "Imported 3 shares.", then "Skipped 2 …" when something was skipped and
@@ -366,6 +386,7 @@ enum NetworkShareBackup {
         PluralizedString.format(
           "shares.backup.skipped", plan.skipped, bundle: bundle, locale: locale))
       sentences += plan.mountPointConflicts
+      sentences += plan.invalidServers
     }
     if plan.resetMountPoints > 0 {
       sentences.append(

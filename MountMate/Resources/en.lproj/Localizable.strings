@@ -202,6 +202,7 @@
 "Import Mounted" = "Import Mounted";
 "Import SMB, NFS or AFP shares that are currently mounted in Finder" = "Import SMB, NFS or AFP shares that are currently mounted in Finder";
 "Those mounted shares are already in MountMate." = "Those mounted shares are already in MountMate.";
+"Some mounted shares could not be added because their name or mount folder is not valid." = "Some mounted shares could not be added because their name or mount folder is not valid.";
 "No mounted SMB, NFS or AFP shares were found." = "No mounted SMB, NFS or AFP shares were found.";
 
 
@@ -639,6 +640,7 @@
 "Not Tracked by MountMate" = "Not tracked by MountMate: this /etc/fstab rule still applies. Remove it to mount the volume at its default location.";
 "Custom mount rule removed." = "Custom mount rule removed.";
 "Share Not Added Mount Point In Use" = "“%1$@” not added: %2$@";
+"Share Not Added Invalid Server" = "“%1$@” not added: its server address “%2$@” is not valid.";
 
 "“%@” is still being mounted, unmounted or unlocked. Try again when it is done." = "“%@” is still being mounted, unmounted or unlocked. Try again when it is done.";
 "A volume on this disk is protected. Turn off Protect to eject it." = "A volume on this disk is protected. Turn off Protect to eject it.";

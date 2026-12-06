@@ -123,6 +123,10 @@ final class MountPointPathTests: XCTestCase {
     XCTAssertEqual(MountedNetworkShare.normalizedHost("fe80::1"), "fe80::1")
     XCTAssertEqual(MountedNetworkShare.normalizedHost("NAS._smb._tcp.local"), "nas")
     XCTAssertEqual(MountedNetworkShare.normalizedHost("nas.local"), "nas")
+    XCTAssertEqual(
+      MountedNetworkShare.normalizedHost("Server Mac Mini._smb._tcp.local"),
+      MountedNetworkShare.normalizedHost("Server-Mac-Mini.local"))
+    XCTAssertEqual(MountedNetworkShare.normalizedHost("My_NAS._smb._tcp.local"), "my_nas")
   }
 }
 

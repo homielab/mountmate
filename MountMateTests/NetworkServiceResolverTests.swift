@@ -159,6 +159,35 @@ final class NetworkServiceResolverTests: XCTestCase {
     }
   }
 
+  func testBonjourServiceInMountSourceHost() {
+    XCTAssertEqual(
+      NetworkServiceResolver.bonjourService(inHost: "Server Mac Mini._smb._tcp.local"),
+      DiscoveredShareService(name: "Server Mac Mini", type: "_smb._tcp"))
+    XCTAssertEqual(
+      NetworkServiceResolver.bonjourService(inHost: "Mac._afpovertcp._tcp.local")?.type,
+      "_afpovertcp._tcp")
+    XCTAssertEqual(
+      NetworkServiceResolver.bonjourService(inHost: "NAS._SMB._TCP.LOCAL.")?.name, "NAS")
+    XCTAssertNil(NetworkServiceResolver.bonjourService(inHost: "nas.local"))
+    XCTAssertNil(NetworkServiceResolver.bonjourService(inHost: "._smb._tcp.local"))
+  }
+
+  func testImportedServerPrefersResolvedHostThenName() {
+    let svc = DiscoveredShareService(name: "Server Mac Mini", type: "_smb._tcp")
+    func server(_ resolved: ResolvedServiceAddress?, port: Int? = nil) -> String? {
+      NetworkServiceResolver.importedServer(
+        for: svc, resolved: resolved, sourcePort: port, shareProtocol: .smb)
+    }
+    XCTAssertEqual(
+      server(.init(hostTarget: "Server-Mac-Mini.local.", port: 445)), "Server-Mac-Mini.local")
+    XCTAssertEqual(
+      server(.init(hostTarget: "Server-Mac-Mini.local.", port: 1445)),
+      "Server-Mac-Mini.local:1445")
+    XCTAssertEqual(server(nil), "server-mac-mini.local")
+    XCTAssertEqual(
+      server(.init(hostTarget: "h.local.", port: 445), port: 1445), "h.local:1445")
+  }
+
   func testResolveEmptyListGivesNoEntries() {
     XCTAssertEqual(NetworkServiceResolver.resolve([]), [])
   }

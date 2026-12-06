@@ -321,6 +321,7 @@
 "Import SMB, NFS or AFP shares that are currently mounted in Finder" = "Importer les partages SMB, NFS ou AFP actuellement montés dans le Finder";
 "No mounted SMB, NFS or AFP shares were found." = "Aucun partage SMB, NFS ou AFP monté n’a été trouvé.";
 "Those mounted shares are already in MountMate." = "Ces partages montés sont déjà dans MountMate.";
+"Some mounted shares could not be added because their name or mount folder is not valid." = "Certains partages montés n’ont pas pu être ajoutés, car leur nom ou leur dossier de montage n’est pas valide.";
 "Access to the share “%@” was denied by the server." = "Le serveur a refusé l’accès au partage « %@ ».";
 "Another volume is already mounted at “%@”." = "Un autre volume est déjà monté sur « %@ ».";
 "Authentication failed for “%@”. Check the username and password." = "Échec de l’authentification pour « %@ ». Vérifiez le nom d’utilisateur et le mot de passe.";
@@ -639,6 +640,7 @@
 "Not Tracked by MountMate" = "Non suivie par MountMate : cette règle /etc/fstab s’applique toujours. Supprimez-la pour monter le volume à son emplacement par défaut.";
 "Custom mount rule removed." = "Règle de montage personnalisé supprimée.";
 "Share Not Added Mount Point In Use" = "« %1$@ » non ajouté : %2$@";
+"Share Not Added Invalid Server" = "« %1$@ » non ajouté : son adresse de serveur « %2$@ » n’est pas valide.";
 
 "“%@” is still being mounted, unmounted or unlocked. Try again when it is done." = "« %@ » est encore en cours de montage, de démontage ou de déverrouillage. Réessayez une fois terminé.";
 "A volume on this disk is protected. Turn off Protect to eject it." = "Un volume de ce disque est protégé. Désactivez Protéger pour l’éjecter.";

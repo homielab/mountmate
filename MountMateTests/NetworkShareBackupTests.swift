@@ -334,6 +334,22 @@ final class NetworkShareBackupTests: XCTestCase {
     XCTAssertTrue(plan.mountPointConflicts[0].contains("Backup"))
   }
 
+  func testMountedShareWithInvalidServerIsExplainedNotCalledDuplicate() throws {
+    let bundle = try englishBundle()
+    let mounted = NetworkShare(
+      name: "Server Storage 1", server: "Server Mac Mini._smb._tcp.local",
+      sharePath: "Server Storage 1", username: "")
+    let plan = NetworkShareBackup.importPlan(
+      candidates: [mounted], existing: [], mountPoint: mountUnderHome)
+
+    XCTAssertTrue(plan.shares.isEmpty)
+    XCTAssertEqual(plan.invalidServers.count, 1)
+    let message = NetworkShareBackup.mountedImportMessage(
+      for: plan, discovered: 1, bundle: bundle, locale: Locale(identifier: "en"))
+    XCTAssertFalse(message.contains("already"))
+    XCTAssertTrue(message.contains("Server Mac Mini._smb._tcp.local"))
+  }
+
   func testMountedImportMessage() throws {
     let bundle = try englishBundle()
     let locale = Locale(identifier: "en")

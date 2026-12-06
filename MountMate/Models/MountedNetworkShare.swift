@@ -167,10 +167,18 @@ struct MountedNetworkShare: Equatable, Sendable {
     while result.hasSuffix(".") { result.removeLast() }
     result = result.lowercased()
     // Finder mounts found via Bonjour use the service name
-    // ("NAS._smb._tcp.local"): treat it, "nas.local" and "nas" as one host.
+    // ("Server Mac Mini._smb._tcp.local"): turn it into the host name macOS
+    // derives from it ("server-mac-mini"), so it, "server-mac-mini.local"
+    // and "server-mac-mini" are one host.
     for suffix in ["._smb._tcp.local", "._afpovertcp._tcp.local", ".local"]
     where result.hasSuffix(suffix) {
       result.removeLast(suffix.count)
+      // Only a name that is not a host name itself ("my_nas" stays as is).
+      if suffix != ".local", NetworkShare.serverAddressProblem(result) != nil {
+        var derived = NetworkServiceResolver.fallbackHost(forServiceName: result)
+        if derived.hasSuffix(".local") { derived.removeLast(".local".count) }
+        if !derived.isEmpty { result = derived }
+      }
       break
     }
     return result

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- Import Mounted now adds shares Finder mounted from the network sidebar, and says why a share could not be added.
+
 ## [6.10] - 2026-12-06
 
 ### Fixed

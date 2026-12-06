@@ -321,6 +321,7 @@
 "Import SMB, NFS or AFP shares that are currently mounted in Finder" = "匯入目前在 Finder 中掛載的 SMB、NFS 或 AFP 共享";
 "No mounted SMB, NFS or AFP shares were found." = "找不到已掛載的 SMB、NFS 或 AFP 共享。";
 "Those mounted shares are already in MountMate." = "這些已掛載的共享已在 MountMate 中。";
+"Some mounted shares could not be added because their name or mount folder is not valid." = "部分已掛載的共享無法加入，因為其名稱或掛載資料夾無效。";
 "Access to the share “%@” was denied by the server." = "伺服器拒絕存取共享「%@」。";
 "Another volume is already mounted at “%@”." = "另一個磁碟卷已掛載在「%@」。";
 "Authentication failed for “%@”. Check the username and password." = "「%@」認證失敗。請檢查使用者名稱和密碼。";
@@ -639,6 +640,7 @@
 "Not Tracked by MountMate" = "MountMate 未追蹤：此 /etc/fstab 規則仍然生效。移除後，磁碟卷將掛載到預設位置。";
 "Custom mount rule removed." = "已移除自訂掛載規則。";
 "Share Not Added Mount Point In Use" = "未加入「%1$@」：%2$@";
+"Share Not Added Invalid Server" = "未加入「%1$@」：伺服器位址「%2$@」無效。";
 
 "“%@” is still being mounted, unmounted or unlocked. Try again when it is done." = "「%@」仍在裝載、卸載或解鎖。請完成後再試一次。";
 "A volume on this disk is protected. Turn off Protect to eject it." = "此磁碟上有受保護的磁碟卷。關閉保護後才能推出。";

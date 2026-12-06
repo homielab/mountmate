@@ -321,6 +321,7 @@
 "Import SMB, NFS or AFP shares that are currently mounted in Finder" = "Nhập các thư mục chia sẻ SMB, NFS hoặc AFP đang được gắn trong Finder";
 "No mounted SMB, NFS or AFP shares were found." = "Không tìm thấy thư mục chia sẻ SMB, NFS hoặc AFP nào đang được gắn.";
 "Those mounted shares are already in MountMate." = "Các thư mục chia sẻ đang gắn này đã có trong MountMate.";
+"Some mounted shares could not be added because their name or mount folder is not valid." = "Không thể thêm một số thư mục chia sẻ đang gắn vì tên hoặc thư mục gắn không hợp lệ.";
 "Access to the share “%@” was denied by the server." = "Máy chủ đã từ chối truy cập vào thư mục chia sẻ “%@”.";
 "Another volume is already mounted at “%@”." = "Một phân vùng khác đã được gắn tại “%@”.";
 "Authentication failed for “%@”. Check the username and password." = "Xác thực cho “%@” thất bại. Hãy kiểm tra tên người dùng và mật khẩu.";
@@ -639,6 +640,7 @@
 "Not Tracked by MountMate" = "MountMate không theo dõi: quy tắc /etc/fstab này vẫn có hiệu lực. Gỡ để phân vùng được gắn lại ở vị trí mặc định.";
 "Custom mount rule removed." = "Đã gỡ quy tắc gắn tùy chỉnh.";
 "Share Not Added Mount Point In Use" = "“%1$@” chưa được thêm: %2$@";
+"Share Not Added Invalid Server" = "“%1$@” chưa được thêm: địa chỉ máy chủ “%2$@” không hợp lệ.";
 
 "“%@” is still being mounted, unmounted or unlocked. Try again when it is done." = "“%@” vẫn đang được gắn, tháo hoặc mở khoá. Hãy thử lại khi xong.";
 "A volume on this disk is protected. Turn off Protect to eject it." = "Ổ này có phân vùng được bảo vệ. Tắt Bảo vệ để đẩy ra.";

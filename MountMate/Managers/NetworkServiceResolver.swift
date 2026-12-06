@@ -142,6 +142,39 @@ enum NetworkServiceResolver {
     return host.isEmpty ? "" : host + ".local"
   }
 
+  /// The Bonjour service a mount source host names: Finder mounts a share
+  /// found in the sidebar as "Server Mac Mini._smb._tcp.local". Nil for an
+  /// ordinary host name or a service without a name.
+  static func bonjourService(inHost host: String) -> DiscoveredShareService? {
+    var trimmed = host.trimmingCharacters(in: .whitespacesAndNewlines)
+    while trimmed.hasSuffix(".") { trimmed.removeLast() }
+    let suffixes = [
+      "._smb._tcp.local": "_smb._tcp", "._afpovertcp._tcp.local": "_afpovertcp._tcp",
+    ]
+    for (suffix, type) in suffixes where trimmed.lowercased().hasSuffix(suffix) {
+      let raw = String(trimmed.dropLast(suffix.count))
+      let name = raw.removingPercentEncoding ?? raw
+      return name.isEmpty ? nil : DiscoveredShareService(name: name, type: type)
+    }
+    return nil
+  }
+
+  /// The server address to save for a service Finder mounted: the host the
+  /// service resolved to, else the one derived from its name, with the port
+  /// from the mount source or, failing that, the resolved non-default one.
+  /// Nil when no host is left.
+  static func importedServer(
+    for service: DiscoveredShareService, resolved: ResolvedServiceAddress?, sourcePort: Int?,
+    shareProtocol: ShareProtocol
+  ) -> String? {
+    let host =
+      resolved.flatMap { host(fromHostTarget: $0.hostTarget) }
+      ?? fallbackHost(forServiceName: service.name)
+    guard !host.isEmpty else { return nil }
+    let port = sourcePort ?? resolved.flatMap { nonDefaultPort($0.port, for: shareProtocol) }
+    return NetworkMountTable.serverField(host: host, port: port)
+  }
+
   /// The announced name as the picker shows it (surrounding whitespace off).
   private static func displayName(_ name: String) -> String {
     name.trimmingCharacters(in: .whitespacesAndNewlines)

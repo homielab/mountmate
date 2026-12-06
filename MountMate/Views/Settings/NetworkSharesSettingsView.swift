@@ -120,17 +120,17 @@ struct NetworkSharesSettingsView: View {
     isImporting = true
     importMessage = nil
     networkManager.discoverManuallyMountedShares { shares in
-      addMountedShares(shares)
-      isImporting = false
-      networkManager.refreshMountStatus()
+      addMountedShares(shares) {
+        isImporting = false
+        networkManager.refreshMountStatus()
+      }
     }
   }
 
   private func importDroppedURLs(_ urls: [URL]) -> Bool {
     let shares = urls.compactMap { networkManager.manuallyMountedShare(containing: $0) }
     let uniqueShares = Array(Set(shares))
-    addMountedShares(uniqueShares)
-    networkManager.refreshMountStatus()
+    addMountedShares(uniqueShares) { networkManager.refreshMountStatus() }
     return !uniqueShares.isEmpty
   }
 
@@ -188,12 +188,25 @@ struct NetworkSharesSettingsView: View {
 
   /// Saves mounted shares (Import Mounted, a drop) that pass the share
   /// sheet's checks and says what was added or left out.
-  private func addMountedShares(_ shares: [NetworkShare]) {
-    let plan = NetworkShareBackup.importPlan(
-      candidates: shares, existing: persistence.networkShares,
-      mountPoint: networkManager.configuredMountPoint(for:), volumeClaims: volumeClaims)
-    persistence.addNetworkSharesIfNeeded(plan.shares)
-    importMessage = NetworkShareBackup.mountedImportMessage(for: plan, discovered: shares.count)
+  private func addMountedShares(_ shares: [NetworkShare], then done: @escaping () -> Void) {
+    let mountPoints = networkManager.mountPointsByShareID
+    let servers = Dictionary(
+      shares.map { ($0.id, $0.server) }, uniquingKeysWith: { first, _ in first })
+    BonjourShareHosts.resolve(shares) { resolved in
+      let plan = NetworkShareBackup.importPlan(
+        candidates: resolved, existing: persistence.networkShares,
+        mountPoint: networkManager.configuredMountPoint(for:), volumeClaims: volumeClaims)
+      persistence.addNetworkSharesIfNeeded(plan.shares)
+      // Finder's mount still names the Bonjour service, so claim it for the new share.
+      for share in plan.shares where share.server != servers[share.id] {
+        if let mountPoint = mountPoints[share.id] {
+          networkManager.adopt(mountPoint, for: share)
+        }
+      }
+      importMessage = NetworkShareBackup.mountedImportMessage(
+        for: plan, discovered: shares.count)
+      done()
+    }
   }
 
   private var emptyStateView: some View {
