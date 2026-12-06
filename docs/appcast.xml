@@ -3,6 +3,20 @@
     <channel>
         <title>MountMate</title>
         <item>
+            <title>6.10</title>
+            <pubDate>Sun, 06 Dec 2026 05:33:11 +0000</pubDate>
+            <sparkle:version>50</sparkle:version>
+            <sparkle:shortVersionString>6.10</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<h3>Fixed</h3>
+<ul>
+<li>Encrypted Mac OS Extended drives now unlock with their password and are listed with your external drives, not under Disk Images.
+</li>
+</ul>
+]]></description>
+            <enclosure url="https://github.com/homielab/mountmate/releases/download/v6.10/MountMate_6.10.zip" length="5746018" type="application/octet-stream" sparkle:edSignature="ZMhkRdeHmV2hGwf88sDk7SGD1tlwI/03CPA1BAP+1hA8Fu3PPtHPtn3kFmhoZKkJnJwDHc/3krliSg3zHJ3NBg=="/>
+        </item>
+        <item>
             <title>6.9</title>
             <pubDate>Fri, 04 Dec 2026 14:07:21 +0000</pubDate>
             <sparkle:version>49</sparkle:version>
@@ -29,39 +43,6 @@
 </ul>
 ]]></description>
             <enclosure url="https://github.com/homielab/mountmate/releases/download/v6.8/MountMate_6.8.zip" length="5753147" type="application/octet-stream" sparkle:edSignature="AptQwkzLygQ+q/dewRXUOIPCyAuoD17PVhLogQhxSzYTh8FCa4MlIK+/la2wOGkg6rKv8Td3ZEfpoOu11dirBQ=="/>
-        </item>
-        <item>
-            <title>6.7</title>
-            <pubDate>Tue, 01 Dec 2026 20:07:57 +0000</pubDate>
-            <sparkle:version>47</sparkle:version>
-            <sparkle:shortVersionString>6.7</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<h3>Changed</h3>
-<ul>
-<li>The popover toolbar no longer has a Check for Updates button: MountMate checks on its own and shows a banner when an update is ready. You can still check by hand in Settings › About.
-</li>
-<li>Eject and Unmount buttons are red everywhere, with the icon in the same color as the text.
-</li>
-<li>A disk's usage ring now turns orange and then red as the disk fills up, like the rings of its volumes.
-</li>
-<li>"Manually Connected Shares" is now called "Other Network Shares": it also lists shares other apps connect, such as OrbStack.
-</li>
-</ul>
-<h3>Fixed</h3>
-<ul>
-<li>The "MountMate" title no longer wraps onto two lines when the toolbar is full.
-</li>
-<li>A disk with no mounted volume shows its size instead of "Zero KB used".
-</li>
-<li>The buttons in the network share section headers now look like buttons and line up with the rows below. A long disk name shows in full on hover.
-</li>
-<li>A network share that is slow to connect after wake is no longer mounted a second time.
-</li>
-<li>Disks formatted with Apple Partition Map (older Mac drives, iPods, some disk images) no longer show an "Apple_partition_map" entry that can't be mounted or ignored.
-</li>
-</ul>
-]]></description>
-            <enclosure url="https://github.com/homielab/mountmate/releases/download/v6.7/MountMate_6.7.zip" length="5736177" type="application/octet-stream" sparkle:edSignature="S1GMxyItT/v1KOYAhdwKu904IbFrUHFQDeIyPBxEkpoMSMaRWym+MlZU0JX94ZpcLg2GxTsOSuQ9/VWCiOeTCA=="/>
         </item>
     </channel>
 </rss>
