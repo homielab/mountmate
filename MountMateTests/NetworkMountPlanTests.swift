@@ -304,6 +304,35 @@ final class NetworkMountPlanTests: XCTestCase {
     XCTAssertEqual(flags(for: .nfs), MNT_NOSUID | MNT_NODEV)
   }
 
+  func testMountOptionsLetNetFSCreateTheFolderForTheSystemDirectory() {
+    let share = NetworkShare(
+      name: "s", server: "nas", sharePath: "photos", username: "", shareProtocol: .smb)
+    let options = NetworkMountPlan.netFSMountOptions(for: share, atMountDirectory: false)
+    XCTAssertEqual(options[kNetFSMountAtMountDirKey as String] as? Bool, false)
+    XCTAssertEqual(
+      options[kNetFSMountFlagsKey as String] as? NSNumber,
+      NetworkMountPlan.netFSMountOptions(for: share)[kNetFSMountFlagsKey as String] as? NSNumber)
+  }
+
+  func testRetryInVolumesOnlyAfterEPERMOutsideVolumes() {
+    let home = "/Users/me/mountmate/Server Storage 1"
+    XCTAssertTrue(
+      NetworkMountPlan.shouldRetryInSystemMountDirectory(afterStatus: EPERM, mountPoint: home))
+    XCTAssertTrue(
+      NetworkMountPlan.shouldRetryInSystemMountDirectory(
+        afterStatus: EPERM, mountPoint: "/Volumesextra/share"))
+    for status in [EACCES, EAUTH, ENOENT, 0] {
+      XCTAssertFalse(
+        NetworkMountPlan.shouldRetryInSystemMountDirectory(afterStatus: status, mountPoint: home),
+        "\(status)")
+    }
+    for path in ["/Volumes/share", "/volumes/share/", "/Volumes"] {
+      XCTAssertFalse(
+        NetworkMountPlan.shouldRetryInSystemMountDirectory(afterStatus: EPERM, mountPoint: path),
+        path)
+    }
+  }
+
   func testMountOptionsAddReadOnlyOnlyForAReadOnlyShare() {
     func flags(_ proto: ShareProtocol, readOnly: Bool) -> Int32 {
       let share = NetworkShare(

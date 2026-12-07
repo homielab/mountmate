@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - Import Mounted now adds shares Finder mounted from the network sidebar, and says why a share could not be added.
+- SMB shares that failed with "Access denied" on some macOS Sonoma versions now mount. They appear in /Volumes, as in Finder.
 
 ## [6.10] - 2026-12-06
 

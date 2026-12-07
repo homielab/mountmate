@@ -297,6 +297,23 @@ enum NetworkMountPlan {
     }
   }
 
+  /// Where the system mounts network shares itself (Finder's location).
+  static let systemMountDirectory = "/Volumes"
+
+  /// Whether a NetFS mount that returned `status` is worth one more try with
+  /// NetFS creating the folder in /Volumes. Some macOS versions (seen on
+  /// Sonoma 14.8) refuse a mount without UI to a folder outside /Volumes
+  /// with EPERM before contacting the server; the system log then says
+  /// "not under /Volumes and NoUI is explicitly set - rejecting".
+  static func shouldRetryInSystemMountDirectory(afterStatus status: Int32, mountPoint: String)
+    -> Bool
+  {
+    guard status == EPERM else { return false }
+    let path = (mountPoint as NSString).standardizingPath.lowercased()
+    let directory = systemMountDirectory.lowercased()
+    return path != directory && !path.hasPrefix(directory + "/")
+  }
+
   /// The user-readable failure for a Keychain read that failed: MountMate
   /// never falls back to an empty password, which would turn a Keychain
   /// problem into a confusing authentication failure (or a guest connection).
@@ -453,9 +470,14 @@ enum NetworkMountPlan {
   /// `mount_smbfs -o noowners,nosuid` mounts had (MNT_UNKNOWNPERMISSIONS is
   /// MNT_IGNORE_OWNERSHIP, "noowners"), plus MNT_RDONLY for a read-only
   /// share.
-  static func netFSMountOptions(for share: NetworkShare) -> NSMutableDictionary {
+  ///
+  /// `atMountDirectory` false lets NetFS create the folder inside the
+  /// directory it is given (`/Volumes/<share>`, as Finder does).
+  static func netFSMountOptions(for share: NetworkShare, atMountDirectory: Bool = true)
+    -> NSMutableDictionary
+  {
     let mountOptions = NSMutableDictionary()
-    mountOptions[kNetFSMountAtMountDirKey as String] = true
+    mountOptions[kNetFSMountAtMountDirKey as String] = atMountDirectory
     mountOptions[kNetFSAllowSubMountsKey as String] = true
     var flags = MNT_NOSUID | MNT_NODEV
     if share.shareProtocol == .smb {

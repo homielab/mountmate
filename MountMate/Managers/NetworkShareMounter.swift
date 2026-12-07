@@ -337,26 +337,50 @@ final class NetworkShareMounter {
     // meanwhile is undone, as for completions within the timeout.
     let undoIfSuppressed = !userInitiated
 
-    guard
-      var status = callNetFS(
-        share: share, url: url, mountPoint: mountPoint, user: argumentUser,
-        password: credentialPassword, asGuest: false, undoIfSuppressed: undoIfSuppressed)
-    else { return .timedOut(mayStillComplete: true) }
-
-    if username.isEmpty, NetworkMountPlan.shouldRetryAsGuest(afterStatus: status) {
-      Log.network.info(
-        "Default credentials for \(share.name, privacy: .private) failed with status \(status, privacy: .public); retrying as guest."
-      )
-      // The default credentials did not work: try as guest, as the
-      // "Optional (Guest)" hint for an empty username promises. Never done
-      // when a username is set.
+    // One mount with the share's credentials, or (no username) the Mac's
+    // default ones and then guest, as the "Optional (Guest)" hint for an
+    // empty username promises. Guest is never tried when a username is set.
+    func attempt(in directory: String, atMountDirectory: Bool) -> NetFSCallResult? {
       guard
-        let guestStatus = callNetFS(
-          share: share, url: url, mountPoint: mountPoint, user: nil, password: nil,
-          asGuest: true, undoIfSuppressed: undoIfSuppressed)
-      else { return .timedOut(mayStillComplete: true) }
-      status = guestStatus
+        let first = callNetFS(
+          share: share, url: url, mountPoint: directory, atMountDirectory: atMountDirectory,
+          user: argumentUser, password: credentialPassword, asGuest: false,
+          undoIfSuppressed: undoIfSuppressed)
+      else { return nil }
+      guard username.isEmpty, NetworkMountPlan.shouldRetryAsGuest(afterStatus: first.status)
+      else { return first }
+      Log.network.info(
+        "Default credentials for \(share.name, privacy: .private) failed with status \(first.status, privacy: .public); retrying as guest."
+      )
+      return callNetFS(
+        share: share, url: url, mountPoint: directory, atMountDirectory: atMountDirectory,
+        user: nil, password: nil, asGuest: true, undoIfSuppressed: undoIfSuppressed)
     }
+
+    guard var result = attempt(in: mountPoint, atMountDirectory: true) else {
+      return .timedOut(mayStillComplete: true)
+    }
+
+    if NetworkMountPlan.shouldRetryInSystemMountDirectory(
+      afterStatus: result.status, mountPoint: mountPoint)
+    {
+      // macOS refused our folder before contacting the server: let NetFS
+      // mount in /Volumes, as Finder does, and track that mount.
+      Log.network.info(
+        "NetFS refused the mount point of \(share.name, privacy: .private) (EPERM); retrying in /Volumes."
+      )
+      guard
+        let retry = attempt(
+          in: NetworkMountPlan.systemMountDirectory, atMountDirectory: false)
+      else { return .timedOut(mayStillComplete: true) }
+      if retry.status == 0, let mountedPath = retry.mountedPath {
+        host.adopt(mountedPath, for: share)
+        return .adopted
+      }
+      // A second EPERM says nothing new; another error is the server's answer.
+      if retry.status != EPERM { result = retry }
+    }
+    let status = result.status
 
     if status == 0 { return .success }
     if status == ETIMEDOUT { return .timedOut(mayStillComplete: false) }
@@ -378,20 +402,32 @@ final class NetworkShareMounter {
       status: status)
   }
 
+  /// What one NetFS call returned: its status and, on success, the path
+  /// NetFS mounted the share at.
+  struct NetFSCallResult {
+    let status: Int32
+    let mountedPath: String?
+  }
+
   /// One `NetFSMountURLSync` call, waiting at most `NetworkMountPlan
-  /// .netFSMountTimeout`. Returns its status, or nil when it timed out. NetFS
+  /// .netFSMountTimeout`. Returns its result, or nil when it timed out. NetFS
   /// calls cannot be cancelled, so a timed-out call keeps running and the
   /// share is marked stalled until it returns.
+  ///
+  /// - Parameter atMountDirectory: mount exactly at `mountPoint`; false lets
+  ///   NetFS create the share's folder inside it.
   private func callNetFS(
-    share: NetworkShare, url: URL, mountPoint: String, user: String?, password: String?,
-    asGuest: Bool, undoIfSuppressed: Bool
-  ) -> Int32? {
+    share: NetworkShare, url: URL, mountPoint: String, atMountDirectory: Bool, user: String?,
+    password: String?, asGuest: Bool, undoIfSuppressed: Bool
+  ) -> NetFSCallResult? {
     let mountURL = URL(fileURLWithPath: mountPoint, isDirectory: true)
     let openOptions = NetworkMountPlan.netFSOpenOptions(asGuest: asGuest)
-    let mountOptions = NetworkMountPlan.netFSMountOptions(for: share)
+    let mountOptions = NetworkMountPlan.netFSMountOptions(
+      for: share, atMountDirectory: atMountDirectory)
 
     final class PendingCall {
       var status: Int32?
+      var mountedPath: String?
       var abandoned = false
       let token = UUID()
     }
@@ -405,10 +441,11 @@ final class NetworkShareMounter {
         user.map { $0 as CFString }, password.map { $0 as CFString },
         openOptions as CFMutableDictionary, mountOptions as CFMutableDictionary,
         &mountedPaths)
-      mountedPaths?.release()
+      let mountedPath = (mountedPaths?.takeRetainedValue() as? [String])?.first
 
       self.mountLock.lock()
       call.status = status
+      call.mountedPath = mountedPath
       let abandoned = call.abandoned
       // Only clear the stall this call created (a newer attempt may have
       // stalled since).
@@ -426,15 +463,16 @@ final class NetworkShareMounter {
         if status == 0, undoIfSuppressed,
           KeepAliveManager.shared.isSuppressed(shareID: share.id),
           let mountTable = self.host.currentMountTable(),
+          let landedAt = mountedPath ?? (atMountDirectory ? mountPoint : nil),
           mountTable.contains(where: {
-            NetworkMountTable.samePath($0.mountPoint, mountPoint)
+            NetworkMountTable.samePath($0.mountPoint, landedAt)
               && NetworkMountTable.hasSameSharePath($0, share)
           })
         {
           Log.network.notice(
             "Unmounting \(share.name, privacy: .private) again: it was ejected while the mount was pending."
           )
-          self.logUndoUnmount(of: share, at: mountPoint)
+          self.logUndoUnmount(of: share, at: landedAt)
         }
         self.host.refreshMountStatus(completion: nil)
       } else {
@@ -445,12 +483,12 @@ final class NetworkShareMounter {
     _ = semaphore.wait(timeout: .now() + NetworkMountPlan.netFSMountTimeout)
 
     mountLock.lock()
-    let finalStatus = call.status
-    if finalStatus == nil {
+    defer { mountLock.unlock() }
+    guard let finalStatus = call.status else {
       call.abandoned = true
       stalledMounts[share.id] = NetworkMountPlan.StalledMount(since: Date(), token: call.token)
+      return nil
     }
-    mountLock.unlock()
-    return finalStatus
+    return NetFSCallResult(status: finalStatus, mountedPath: call.mountedPath)
   }
 }
