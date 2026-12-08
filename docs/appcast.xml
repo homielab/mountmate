@@ -3,6 +3,22 @@
     <channel>
         <title>MountMate</title>
         <item>
+            <title>6.11</title>
+            <pubDate>Tue, 08 Dec 2026 02:28:39 +0000</pubDate>
+            <sparkle:version>51</sparkle:version>
+            <sparkle:shortVersionString>6.11</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<h3>Fixed</h3>
+<ul>
+<li>Import Mounted now adds shares Finder mounted from the network sidebar, and says why a share could not be added.
+</li>
+<li>SMB shares that failed with "Access denied" on some macOS Sonoma versions now mount. They appear in /Volumes, as in Finder.
+</li>
+</ul>
+]]></description>
+            <enclosure url="https://github.com/homielab/mountmate/releases/download/v6.11/MountMate_6.11.zip" length="5763535" type="application/octet-stream" sparkle:edSignature="unUozo/DcyK2GeURgmxsGsNfegby99vvz0GfNTSAIRzaEYBK+1Gj7UIwa9ITCgBbGQY2sYW1Jtu19p8hfxROBA=="/>
+        </item>
+        <item>
             <title>6.10</title>
             <pubDate>Sun, 06 Dec 2026 05:33:11 +0000</pubDate>
             <sparkle:version>50</sparkle:version>
@@ -29,20 +45,6 @@
 </ul>
 ]]></description>
             <enclosure url="https://github.com/homielab/mountmate/releases/download/v6.9/MountMate_6.9.zip" length="5756891" type="application/octet-stream" sparkle:edSignature="v+vwhjEUMp3uC4Afy9TMFGuUAGtGSB5DF/ASLwzCDNC5M7X6qrWFqXpFW8C/sSPJaWoKs/KkMR9r3QCRcqZtAA=="/>
-        </item>
-        <item>
-            <title>6.8</title>
-            <pubDate>Wed, 02 Dec 2026 04:38:16 +0000</pubDate>
-            <sparkle:version>48</sparkle:version>
-            <sparkle:shortVersionString>6.8</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<h3>Added</h3>
-<ul>
-<li><strong>Shadowed mount warning</strong>: when a keep-alive volume's usual path (<code>/Volumes/&lt;Name&gt;</code>) is taken by an ordinary folder, macOS mounts it at <code>/Volumes/&lt;Name&gt; 1</code> instead. MountMate now warns you once so you can move the folder and get the volume back to its expected path.
-</li>
-</ul>
-]]></description>
-            <enclosure url="https://github.com/homielab/mountmate/releases/download/v6.8/MountMate_6.8.zip" length="5753147" type="application/octet-stream" sparkle:edSignature="AptQwkzLygQ+q/dewRXUOIPCyAuoD17PVhLogQhxSzYTh8FCa4MlIK+/la2wOGkg6rKv8Td3ZEfpoOu11dirBQ=="/>
         </item>
     </channel>
 </rss>
