@@ -168,7 +168,7 @@ enum NetworkServiceResolver {
     shareProtocol: ShareProtocol
   ) -> String? {
     let host =
-      resolved.flatMap { host(fromHostTarget: $0.hostTarget) }
+      resolved.flatMap { Self.host(fromHostTarget: $0.hostTarget) }
       ?? fallbackHost(forServiceName: service.name)
     guard !host.isEmpty else { return nil }
     let port = sourcePort ?? resolved.flatMap { nonDefaultPort($0.port, for: shareProtocol) }
