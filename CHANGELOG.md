@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- When a share takes longer than 30 seconds to connect, the next share on the same server now waits for it, up to one more minute, instead of connecting at the same time.
+
 ## [6.12] - 2026-12-20
 
 ### Fixed

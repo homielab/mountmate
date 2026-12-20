@@ -38,7 +38,7 @@ final class NetworkShareMounter {
   /// several shares of one server mounting at once (wake, login, keep-alive)
   /// can deadlock NetAuthSysAgent so no NetFS mount returns until it
   /// restarts. Guarded by `mountLock`.
-  private var serverGates: [String: DispatchSemaphore] = [:]
+  private var serverGates: [String: ServerMountGate] = [:]
   private let mountLock = NSLock()
 
   init(host: NetworkShareMounterHost) {
@@ -191,13 +191,13 @@ final class NetworkShareMounter {
         finish(false, NetworkMountPlan.keychainFailureMessage(for: share, status: status))
         return
       }
-      // Each NetFS call gives up after `netFSMountTimeout`, so the wait is
-      // bounded by the mounts queued ahead for the same server.
-      let gate = serverGate(for: share)
-      gate.wait()
+      // Each mount ahead holds the server for at most `netFSMountTimeout`
+      // plus `lateMountServerHold`, so this wait is bounded.
+      let lease = serverGate(for: share).acquire()
       outcome = runNetFSMount(
-        share: share, password: password, mountPoint: mountPoint, userInitiated: userInitiated)
-      gate.signal()
+        share: share, password: password, mountPoint: mountPoint, userInitiated: userInitiated,
+        lease: lease)
+      lease.endUnlessDeferred()
     }
 
     if ShareRetryRules.isCredentialFailure(outcome) {
@@ -226,11 +226,11 @@ final class NetworkShareMounter {
 
   /// The semaphore that lets one NetFS mount at a time talk to the share's
   /// server.
-  private func serverGate(for share: NetworkShare) -> DispatchSemaphore {
+  private func serverGate(for share: NetworkShare) -> ServerMountGate {
     let key = NetworkMountPlan.serverKey(for: share)
     return mountLock.withLock {
       if let gate = serverGates[key] { return gate }
-      let gate = DispatchSemaphore(value: 1)
+      let gate = ServerMountGate()
       serverGates[key] = gate
       return gate
     }
@@ -349,7 +349,8 @@ final class NetworkShareMounter {
   /// process' arguments (as with `mount_smbfs smb://user:pass@…`), where any
   /// local user could read it with `ps`.
   private func runNetFSMount(
-    share: NetworkShare, password: String?, mountPoint: String, userInitiated: Bool
+    share: NetworkShare, password: String?, mountPoint: String, userInitiated: Bool,
+    lease: ServerMountGate.Lease
   ) -> MountOutcome {
     let username = share.shareProtocol.supportsUserCredentials ? share.username : ""
     let (urlUser, argumentUser) = NetworkMountPlan.netFSUserPlacement(for: share)
@@ -374,7 +375,7 @@ final class NetworkShareMounter {
         let first = callNetFS(
           share: share, url: url, mountPoint: directory, atMountDirectory: atMountDirectory,
           user: argumentUser, password: credentialPassword, asGuest: false,
-          undoIfSuppressed: undoIfSuppressed)
+          undoIfSuppressed: undoIfSuppressed, lease: lease)
       else { return nil }
       guard username.isEmpty, NetworkMountPlan.shouldRetryAsGuest(afterStatus: first.status)
       else { return first }
@@ -383,7 +384,8 @@ final class NetworkShareMounter {
       )
       return callNetFS(
         share: share, url: url, mountPoint: directory, atMountDirectory: atMountDirectory,
-        user: nil, password: nil, asGuest: true, undoIfSuppressed: undoIfSuppressed)
+        user: nil, password: nil, asGuest: true, undoIfSuppressed: undoIfSuppressed,
+        lease: lease)
     }
 
     guard var result = attempt(in: mountPoint, atMountDirectory: true) else {
@@ -441,13 +443,14 @@ final class NetworkShareMounter {
   /// One `NetFSMountURLSync` call, waiting at most `NetworkMountPlan
   /// .netFSMountTimeout`. Returns its result, or nil when it timed out. NetFS
   /// calls cannot be cancelled, so a timed-out call keeps running and the
-  /// share is marked stalled until it returns.
+  /// share is marked stalled until it returns, and the server stays held
+  /// (`lease`) until then or for `NetworkMountPlan.lateMountServerHold`.
   ///
   /// - Parameter atMountDirectory: mount exactly at `mountPoint`; false lets
   ///   NetFS create the share's folder inside it.
   private func callNetFS(
     share: NetworkShare, url: URL, mountPoint: String, atMountDirectory: Bool, user: String?,
-    password: String?, asGuest: Bool, undoIfSuppressed: Bool
+    password: String?, asGuest: Bool, undoIfSuppressed: Bool, lease: ServerMountGate.Lease
   ) -> NetFSCallResult? {
     let mountURL = URL(fileURLWithPath: mountPoint, isDirectory: true)
     let openOptions = NetworkMountPlan.netFSOpenOptions(asGuest: asGuest)
@@ -484,6 +487,8 @@ final class NetworkShareMounter {
       self.mountLock.unlock()
 
       if abandoned {
+        // The next mount on this server may start now.
+        lease.release()
         Log.network.notice(
           "NetFS mount of \(share.name, privacy: .private) finished after timing out (status \(status, privacy: .public))."
         )
@@ -515,6 +520,8 @@ final class NetworkShareMounter {
     defer { mountLock.unlock() }
     guard let finalStatus = call.status else {
       call.abandoned = true
+      // Still under `mountLock`, so the call cannot finish unseen in between.
+      lease.releaseLater(maxWait: NetworkMountPlan.lateMountServerHold)
       stalledMounts[share.id] = NetworkMountPlan.StalledMount(since: Date(), token: call.token)
       return nil
     }

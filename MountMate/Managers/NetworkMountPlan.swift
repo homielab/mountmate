@@ -110,6 +110,11 @@ enum NetworkMountPlan {
     return host
   }
 
+  /// How long a NetFS call that timed out keeps its server held, while it
+  /// may still finish: the next share of that server waits instead of
+  /// running alongside it (a slow disk can take just over the timeout).
+  static let lateMountServerHold: TimeInterval = 60
+
   /// A NetFS call that outlived its timeout and still runs in the background.
   struct StalledMount: Equatable {
     let since: Date
