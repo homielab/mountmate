@@ -26,6 +26,20 @@ final class NetworkMountPlanTests: XCTestCase {
     XCTAssertFalse(NetworkMountPlan.shouldBlock(stallAge: age + 60, userInitiated: true))
   }
 
+  // MARK: one mount per server
+
+  func testServerKeyGroupsSharesOfOneServer() {
+    func key(_ server: String) -> String {
+      NetworkMountPlan.serverKey(
+        for: NetworkShare(
+          name: "x", server: server, sharePath: "x", username: "", shareProtocol: .smb))
+    }
+    XCTAssertEqual(key("NAS.local"), key("nas.local."))
+    XCTAssertEqual(key("nas.local:445"), key("user@nas.local"))
+    XCTAssertEqual(key("[fd00::2]:445"), key("fd00::2"))
+    XCTAssertNotEqual(key("nas.local"), key("backup.local"))
+  }
+
   // MARK: preflight
 
   private func preflight(

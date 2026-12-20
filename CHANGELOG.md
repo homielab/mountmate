@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- Several shares on the same server no longer get stuck reconnecting after the Mac wakes: MountMate now connects to them one at a time.
+
 ## [6.11] - 2026-12-08
 
 ### Fixed

@@ -34,6 +34,11 @@ final class NetworkShareMounter {
   /// instead of stacking a second mount onto the same folder. Guarded by
   /// `mountLock`.
   private var stalledMounts: [UUID: NetworkMountPlan.StalledMount] = [:]
+  /// One NetFS mount at a time per server (`NetworkMountPlan.serverKey`):
+  /// several shares of one server mounting at once (wake, login, keep-alive)
+  /// can deadlock NetAuthSysAgent so no NetFS mount returns until it
+  /// restarts. Guarded by `mountLock`.
+  private var serverGates: [String: DispatchSemaphore] = [:]
   private let mountLock = NSLock()
 
   init(host: NetworkShareMounterHost) {
@@ -179,8 +184,13 @@ final class NetworkShareMounter {
         finish(false, NetworkMountPlan.keychainFailureMessage(for: share, status: status))
         return
       }
+      // Each NetFS call gives up after `netFSMountTimeout`, so the wait is
+      // bounded by the mounts queued ahead for the same server.
+      let gate = serverGate(for: share)
+      gate.wait()
       outcome = runNetFSMount(
         share: share, password: password, mountPoint: mountPoint, userInitiated: userInitiated)
+      gate.signal()
     }
 
     if ShareRetryRules.isCredentialFailure(outcome) {
@@ -205,6 +215,18 @@ final class NetworkShareMounter {
       cleanUpMountPoint(mountPoint, ifCreated: createdMountPoint)
     }
     host.refreshMountStatus { finish(resolution.success, resolution.message) }
+  }
+
+  /// The semaphore that lets one NetFS mount at a time talk to the share's
+  /// server.
+  private func serverGate(for share: NetworkShare) -> DispatchSemaphore {
+    let key = NetworkMountPlan.serverKey(for: share)
+    return mountLock.withLock {
+      if let gate = serverGates[key] { return gate }
+      let gate = DispatchSemaphore(value: 1)
+      serverGates[key] = gate
+      return gate
+    }
   }
 
   /// The names in the folder at `path`, or nil when it does not exist, is

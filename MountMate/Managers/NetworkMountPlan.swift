@@ -99,6 +99,17 @@ enum NetworkMountPlan {
   /// after this long so the UI and keep-alive sweeps never get stuck.
   static let netFSMountTimeout: TimeInterval = 30
 
+  /// The server a NetFS mount talks to, for running one mount per server at a
+  /// time: concurrent NetFS mounts to the same SMB server can deadlock
+  /// macOS's NetAuthSysAgent for the whole session (GitHub #82). Host only,
+  /// case-insensitive, without a trailing dot; the port and the user are
+  /// ignored, so every share on one machine waits for the others.
+  static func serverKey(for share: NetworkShare) -> String {
+    var host = NetworkShare.hostAndPort(fromServer: share.server).host.lowercased()
+    while host.hasSuffix(".") { host.removeLast() }
+    return host
+  }
+
   /// A NetFS call that outlived its timeout and still runs in the background.
   struct StalledMount: Equatable {
     let since: Date
