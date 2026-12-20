@@ -55,6 +55,7 @@ class KeepAliveManager: ObservableObject {
         // Nothing may run after the sweep in flight once Keep Alive is off.
         sweepPending = false
         pendingSweepResetsBackoff = false
+        pendingSweepByUser = false
         resetRetryState()
         // Login shares the sweep was retrying go back to their own retries,
         // whose timer skipped its turns while Keep Alive was on.
@@ -144,6 +145,12 @@ class KeepAliveManager: ObservableObject {
   /// The pending sweep must clear backoff delays first (failures recorded by
   /// the running sweep predate the request). Main only.
   var pendingSweepResetsBackoff = false
+  /// The pending sweep was asked for by the user ("Reconnect Now"). Main only.
+  var pendingSweepByUser = false
+  /// The running sweep was asked for by the user: it may retry a share whose
+  /// earlier mount call is stalled, as the Mount button may
+  /// (`NetworkMountPlan.shouldBlock`). Main only.
+  var sweepIsByUser = false
   /// Upper bound for one sweep. Mounts have their own timeouts, but if some
   /// completion still never arrives, `isSweeping` must not stay stuck (which
   /// would silently disable keep-alive for the rest of the session).
@@ -411,7 +418,13 @@ class KeepAliveManager: ObservableObject {
   ///
   /// While a sweep is running the request is queued: one more sweep runs as
   /// soon as it finishes, however many requests arrived meanwhile.
-  func sweepNow(resetBackoff: Bool = false) {
+  /// "Reconnect Now": an immediate sweep that may also retry shares whose
+  /// earlier mount call is stalled long enough.
+  func reconnectNow() {
+    sweepNow(resetBackoff: true, byUser: true)
+  }
+
+  func sweepNow(resetBackoff: Bool = false, byUser: Bool = false) {
     DispatchQueue.main.async { [weak self] in
       guard let self, self.isEnabled else { return }
       if resetBackoff {
@@ -421,9 +434,10 @@ class KeepAliveManager: ObservableObject {
       if self.isSweeping {
         self.sweepPending = true
         self.pendingSweepResetsBackoff = self.pendingSweepResetsBackoff || resetBackoff
+        self.pendingSweepByUser = self.pendingSweepByUser || byUser
         return
       }
-      self.runSweep()
+      self.runSweep(byUser: byUser)
     }
   }
 
@@ -431,16 +445,19 @@ class KeepAliveManager: ObservableObject {
   func runPendingSweep() {
     guard sweepPending else { return }
     let resetBackoff = pendingSweepResetsBackoff
+    let byUser = pendingSweepByUser
     sweepPending = false
     pendingSweepResetsBackoff = false
+    pendingSweepByUser = false
     guard isEnabled else { return }
     if resetBackoff {
       clearBackoffDelays()
     }
-    runSweep()
+    runSweep(byUser: byUser)
   }
 
-  private func runSweep() {
+  private func runSweep(byUser: Bool) {
+    sweepIsByUser = byUser
     if let sweepAction {
       sweepAction()
     } else {

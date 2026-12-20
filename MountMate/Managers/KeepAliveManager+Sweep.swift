@@ -69,6 +69,7 @@ extension KeepAliveManager {
     // The mounted-set snapshot was just refreshed by the sweep prologue.
     let shareManager = NetworkMountManager.shared
     let mountedIDs = shareManager.mountedShareIDs
+    let retriesStalled = sweepIsByUser
 
     for share in shares {
       if mountedIDs.contains(share.id) {
@@ -94,8 +95,11 @@ extension KeepAliveManager {
       group.enter()
       Log.keepAlive.notice("Attempting to remount network share \(share.name, privacy: .private).")
       // Not user-initiated: keeps the backoff state just recorded and any
-      // user suppression intact.
-      NetworkMountManager.shared.mount(share: share, userInitiated: false) {
+      // user suppression intact. "Reconnect Now" may still retry a stalled
+      // share, as the Mount button may.
+      NetworkMountManager.shared.mount(
+        share: share, userInitiated: false, retriesStalled: retriesStalled
+      ) {
         [weak self] success, error in
         self?.recordResult(shareID: share.id, name: share.name, success: success)
         if success {

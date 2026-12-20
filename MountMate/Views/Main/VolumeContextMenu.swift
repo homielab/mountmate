@@ -19,7 +19,7 @@ struct VolumeContextMenu: View {
     let rules = rules
     if rules.showsReconnectNow {
       Button {
-        KeepAliveManager.shared.sweepNow(resetBackoff: true)
+        KeepAliveManager.shared.reconnectNow()
       } label: {
         Label("Reconnect Now", systemImage: "arrow.clockwise")
       }

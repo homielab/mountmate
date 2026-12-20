@@ -185,7 +185,7 @@ struct NetworkShareMainRow: View {
             if isReconnecting {
               ReconnectStatusLine(
                 nextRetry: { keepAliveManager.nextRetryDate(forShareID: share.id) },
-                reconnectNow: { keepAliveManager.sweepNow(resetBackoff: true) })
+                reconnectNow: { keepAliveManager.reconnectNow() })
             }
           }
           Spacer()
@@ -202,7 +202,7 @@ struct NetworkShareMainRow: View {
         .accessibilityAction(named: Text(isMounted ? "Eject" : "Mount")) { toggleMount() }
         .accessibilityActions {
           if isReconnecting {
-            Button("Reconnect Now") { keepAliveManager.sweepNow(resetBackoff: true) }
+            Button("Reconnect Now") { keepAliveManager.reconnectNow() }
           }
           if isMounted {
             let path = NetworkMountManager.shared.getMountPoint(for: share)
@@ -253,7 +253,7 @@ struct NetworkShareMainRow: View {
       .contextMenu {
         if isReconnecting {
           Button {
-            keepAliveManager.sweepNow(resetBackoff: true)
+            keepAliveManager.reconnectNow()
           } label: {
             Label("Reconnect Now", systemImage: "arrow.clockwise")
           }

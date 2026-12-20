@@ -449,6 +449,34 @@ final class KeepAliveManagerTests: XCTestCase {
     XCTAssertEqual(runs, 1)
   }
 
+  func testReconnectNowMarksItsSweepAsAskedByTheUser() {
+    let manager = queueingManager {}
+    drainMain()
+    manager.sweepNow()
+    drainMain()
+    XCTAssertFalse(manager.sweepIsByUser)
+
+    manager.reconnectNow()
+    drainMain()
+    XCTAssertTrue(manager.sweepIsByUser)
+  }
+
+  func testQueuedReconnectNowRunsAsAskedByTheUser() {
+    let manager = queueingManager {}
+    drainMain()
+    let generation = startFakeSweep(manager)
+
+    // A wake sweep is running when the user clicks "Reconnect Now".
+    manager.reconnectNow()
+    manager.sweepNow()
+    drainMain()
+    XCTAssertTrue(manager.pendingSweepByUser)
+
+    manager.finishSweep(generation: generation)
+    XCTAssertTrue(manager.sweepIsByUser)
+    XCTAssertFalse(manager.pendingSweepByUser)
+  }
+
   func testRequestWhenIdleSweepsAtOnceAndQueuesNothing() {
     var runs = 0
     let manager = queueingManager { runs += 1 }

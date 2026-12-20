@@ -227,10 +227,12 @@ class NetworkMountManager: ObservableObject, NetworkShareMounterHost {
   ///   attempt would reset the backoff each time, and an automatic mount must
   ///   never undo the user's own eject.
   func mount(
-    share: NetworkShare, userInitiated: Bool = true,
+    share: NetworkShare, userInitiated: Bool = true, retriesStalled: Bool = false,
     completion: @escaping (Bool, String?) -> Void
   ) {
-    mounter.mount(share: share, userInitiated: userInitiated, completion: completion)
+    mounter.mount(
+      share: share, userInitiated: userInitiated, retriesStalled: retriesStalled,
+      completion: completion)
   }
 
   /// Opens a Finder window at the share's mount point after a successful

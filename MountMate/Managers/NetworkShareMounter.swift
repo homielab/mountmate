@@ -54,8 +54,11 @@ final class NetworkShareMounter {
   ///   change) pass `false`: clearing the retry state on every keep-alive
   ///   attempt would reset the backoff each time, and an automatic mount must
   ///   never undo the user's own eject.
+  /// - Parameter retriesStalled: an automatic mount the user asked for
+  ///   ("Reconnect Now"): it may retry a stalled share as a user-initiated
+  ///   mount may, without the other effects of `userInitiated`.
   func mount(
-    share: NetworkShare, userInitiated: Bool = true,
+    share: NetworkShare, userInitiated: Bool = true, retriesStalled: Bool = false,
     completion: @escaping (Bool, String?) -> Void
   ) {
     if userInitiated {
@@ -91,21 +94,25 @@ final class NetworkShareMounter {
     // keep it all off the main thread and the menu never freezes.
     DispatchQueue.global(qos: .userInitiated).async { [weak self] in
       guard let self else { return }
-      self.performMount(share: share, userInitiated: userInitiated, finish: finish)
+      self.performMount(
+        share: share, userInitiated: userInitiated, retriesStalled: retriesStalled,
+        finish: finish)
     }
   }
 
   /// Blocking part of `mount(share:completion:)`. Must not run on the main
   /// thread. `finish` delivers its result on the main thread.
   private func performMount(
-    share: NetworkShare, userInitiated: Bool, finish: @escaping (Bool, String?) -> Void
+    share: NetworkShare, userInitiated: Bool, retriesStalled: Bool,
+    finish: @escaping (Bool, String?) -> Void
   ) {
     let mountPoint = host.configuredMountPoint(for: share)
 
     // An earlier NetFS call for this share timed out and is still running.
     // Automatic mounts always wait for it (no concurrent mounts onto the
-    // same folder); the user may retry once it is old enough, since a call
-    // that never returns would otherwise block the share all session.
+    // same folder); the user (Mount, "Reconnect Now") may retry once it is
+    // old enough, since a call that never returns would otherwise block the
+    // share all session.
     let stallAge = mountLock.withLock { stalledMounts[share.id] }
       .map { Date().timeIntervalSince($0.since) }
 
@@ -116,7 +123,7 @@ final class NetworkShareMounter {
     let existingMount = mountTable.flatMap { host.mounts(of: share, in: $0).first }
 
     switch NetworkMountPlan.preflight(
-      share: share, mountPoint: mountPoint, userInitiated: userInitiated,
+      share: share, mountPoint: mountPoint, userInitiated: userInitiated || retriesStalled,
       stallAge: stallAge, mountTable: mountTable, existingMount: existingMount)
     {
     case .blocked(let message):

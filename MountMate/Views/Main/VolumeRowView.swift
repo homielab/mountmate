@@ -164,7 +164,7 @@ struct VolumeRowView: View {
                 if let id = currentVolume.compositeId {
                   ReconnectStatusLine(
                     nextRetry: { KeepAliveManager.shared.nextRetryDate(forVolumeID: id) },
-                    reconnectNow: { KeepAliveManager.shared.sweepNow(resetBackoff: true) })
+                    reconnectNow: { KeepAliveManager.shared.reconnectNow() })
                 }
               } else {
                 Text("Unmounted")
@@ -213,7 +213,7 @@ struct VolumeRowView: View {
         }
         .accessibilityActions {
           if state.isReconnecting, !currentVolume.isMounted {
-            Button("Reconnect Now") { KeepAliveManager.shared.sweepNow(resetBackoff: true) }
+            Button("Reconnect Now") { KeepAliveManager.shared.reconnectNow() }
           }
           if currentVolume.isMounted, let path = currentVolume.mountPoint {
             Button("Open in Finder") {

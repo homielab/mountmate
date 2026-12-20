@@ -196,7 +196,7 @@ final class NotificationManager: NSObject, ObservableObject {
   private let now: () -> Date
 
   /// What the notification buttons do; replaced in tests.
-  var reconnectNow: () -> Void = { KeepAliveManager.shared.sweepNow(resetBackoff: true) }
+  var reconnectNow: () -> Void = { KeepAliveManager.shared.reconnectNow() }
   var openPopover: () -> Void = { MenuBarPopover.open() }
 
   /// - Parameters:

@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 
 - Several shares on the same server no longer get stuck reconnecting after the Mac wakes: MountMate now connects to them one at a time.
+- "Reconnect Now" can retry a share whose earlier connection attempt hangs, after 2.5 minutes, as the Mount button can.
 
 ## [6.11] - 2026-12-08
 
